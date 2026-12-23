@@ -17,62 +17,41 @@ class ReportIndexPage extends StatelessWidget {
       body: ListView(
         children: [
           const _SectionHeader('Ringkasan'),
-          ListTile(
-            leading: const Icon(Icons.dashboard_outlined),
-            title: const Text('Dashboard'),
-            onTap: () => context.push('/dashboard'),
-          ),
+          _item(context, Icons.dashboard_outlined, 'Dashboard', '/dashboard'),
           const _SectionHeader('Penjualan'),
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title: const Text('Laporan Penjualan'),
-            onTap: () => context.push('/reports/sales'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.trending_up),
-            title: const Text('Laporan Laba'),
-            subtitle: const Text('Sesi 4b-ii'),
-            onTap: comingSoon,
-          ),
+          _item(context, Icons.receipt_long_outlined, 'Laporan Penjualan', '/reports/sales'),
+          _item(context, Icons.trending_up, 'Laporan Laba', '/reports/profit'),
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
             title: const Text('Laporan Produk'),
-            subtitle: const Text('Sesi 4b-ii'),
+            subtitle: const Text('M2'),
             onTap: comingSoon,
           ),
           const _SectionHeader('Operasional'),
+          _item(context, Icons.warehouse_outlined, 'Laporan Stok', '/reports/stock'),
+          _item(context, Icons.account_balance_wallet_outlined, 'Laporan Kas / Shift', '/reports/cash'),
+          const _SectionHeader('Dimensi'),
+          _item(context, Icons.person_outline, 'Per Kasir', '/reports/by-cashier'),
+          _item(context, Icons.payments_outlined, 'Per Metode Bayar', '/reports/by-payment'),
+          _item(context, Icons.category_outlined, 'Per Kategori', '/reports/by-category'),
+          _item(context, Icons.schedule, 'Per Jam / Daypart', '/reports/by-hour'),
           ListTile(
-            leading: const Icon(Icons.warehouse_outlined),
-            title: const Text('Laporan Stok'),
-            subtitle: const Text('Sesi 4b-ii'),
-            onTap: comingSoon,
-          ),
-          ListTile(
-            leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: const Text('Laporan Kas / Shift'),
-            subtitle: const Text('Sesi 4b-ii'),
-            onTap: comingSoon,
-          ),
-          ListTile(
-            leading: const Icon(Icons.person_outline),
-            title: const Text('Laporan per Kasir'),
-            subtitle: const Text('Sesi 4b-ii'),
-            onTap: comingSoon,
-          ),
-          ListTile(
-            leading: const Icon(Icons.payments_outlined),
-            title: const Text('Laporan per Metode'),
-            subtitle: const Text('Sesi 4b-ii'),
-            onTap: comingSoon,
-          ),
-          ListTile(
-            leading: const Icon(Icons.category_outlined),
-            title: const Text('Laporan per Kategori'),
-            subtitle: const Text('Sesi 4b-ii'),
+            leading: const Icon(Icons.handshake_outlined),
+            title: const Text('Piutang Pelanggan'),
+            subtitle: const Text('M3'),
             onTap: comingSoon,
           ),
         ],
       ),
+    );
+  }
+
+  Widget _item(BuildContext context, IconData icon, String label, String route) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(route),
     );
   }
 }
