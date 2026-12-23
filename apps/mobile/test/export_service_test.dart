@@ -115,4 +115,87 @@ void main() {
     final excel = Excel.decodeBytes(await file.readAsBytes());
     expect(excel.tables.keys, containsAll(['Ringkasan', 'Harian']));
   });
+
+  {
+    final profit = ProfitReport(
+      omzet: 10000,
+      hpp: 4000,
+      labaKotor: 6000,
+      margin: 60,
+      rows: [ProfitRow(periode: DateTime(2026, 12, 23), omzet: 10000, hpp: 4000)],
+    );
+    final stock = StockReport(
+      nilaiStokTotal: 10000,
+      products: const [
+        StockProductRow(
+          productId: 'p1',
+          nama: 'Kopi',
+          satuan: 'pcs',
+          stok: 10,
+          hargaModal: 1000,
+          isCritical: false,
+        ),
+      ],
+      movements: [StockMovementRow(tanggal: DateTime(2026, 12, 23), productNama: 'Kopi', tipe: 'pembelian', qty: 10, qtySesudah: 10)],
+    );
+    final cash = CashReport(
+      shifts: [
+        CashShiftRow(
+          shiftId: 's1',
+          kasirNama: 'Budi',
+          dibukaAt: DateTime(2026, 12, 23),
+          ditutupAt: DateTime(2026, 12, 23),
+          kasAwal: 50000,
+          kasSistem: 60000,
+          kasAkhir: 59000,
+          selisih: -1000,
+          totalTunai: 10000,
+          totalNonTunai: 5000,
+          isOpen: false,
+        ),
+      ],
+      totalSelisih: -1000,
+    );
+    const cashier = [
+      CashierStat(kasirId: 'u1', nama: 'Budi', transaksi: 2, omzet: 10000, totalDiterima: 11000, voidCount: 0, refund: 0),
+    ];
+    const payment = [PaymentMethodStat(metode: 'tunai', transaksi: 1, total: 5000, jumlah: 1)];
+    const category = [CategoryStat(categoryId: 'c1', nama: 'Minuman', qty: 2, omzet: 10000, hpp: 4000)];
+    final hour = [
+      for (var h = 0; h < 24; h++)
+        h == 10
+            ? const HourStat(jam: 10, transaksi: 1, omzet: 5000, item: 2)
+            : HourStat(jam: h, transaksi: 0, omzet: 0, item: 0),
+    ];
+
+    final cases = <(String, Future<File> Function())>[
+      ('profit xlsx', () => service.exportProfitXlsx(profit, ctx)),
+      ('profit pdf', () => service.exportProfitPdf(profit, ctx)),
+      ('stock xlsx', () => service.exportStockXlsx(stock, ctx)),
+      ('stock pdf', () => service.exportStockPdf(stock, ctx)),
+      ('cash xlsx', () => service.exportCashXlsx(cash, ctx)),
+      ('cash pdf', () => service.exportCashPdf(cash, ctx)),
+      ('cashier xlsx', () => service.exportByCashierXlsx(cashier, ctx)),
+      ('cashier pdf', () => service.exportByCashierPdf(cashier, ctx)),
+      ('payment xlsx', () => service.exportByPaymentXlsx(payment, ctx)),
+      ('payment pdf', () => service.exportByPaymentPdf(payment, ctx)),
+      ('category xlsx', () => service.exportByCategoryXlsx(category, ctx)),
+      ('category pdf', () => service.exportByCategoryPdf(category, ctx)),
+      ('hour xlsx', () => service.exportByHourXlsx(hour, ctx)),
+      ('hour pdf', () => service.exportByHourPdf(hour, ctx)),
+    ];
+
+    for (final entry in cases) {
+      test('export ${entry.$1}', () async {
+        final file = await entry.$2();
+        final bytes = await file.readAsBytes();
+        expect(bytes, isNotEmpty, reason: entry.$1);
+        if (file.path.endsWith('.pdf')) {
+          expect(String.fromCharCodes(bytes.sublist(0, 4)), '%PDF', reason: entry.$1);
+        } else {
+          expect(bytes.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04], reason: entry.$1);
+        }
+      });
+    }
+  }
 }
