@@ -1,0 +1,44 @@
+# ── Flutter ─────────────────────────────────
+apps/mobile/.dart_tool/
+apps/mobile/.packages
+apps/mobile/build/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+
+# ── Android ─────────────────────────────────
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/android/key.properties
+*.jks
+*.keystore
+
+# ── Node / backend ─────────────────────────
+services/api/node_modules/
+services/api/dist/
+services/api/.env
+services/api/.env.*
+services/api/coverage/
+services/api/prisma/dev.db*
+npm-debug.log*
+
+# ── Data & backup (JANGAN commit data user) ─
+*.db
+*.db-shm
+*.db-wal
+backups/
+exports/
+*.xlsx
+*.pdf
+
+# ── Credentials ─────────────────────────────
+google-services.json
+GoogleService-Info.plist
+*.pem
+*.p12
+
+# ── OS ──────────────────────────────────────
+.DS_Store
+Thumbs.db

@@ -1,0 +1,67 @@
+name: Docs Check
+
+on:
+  push:
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-check.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-check.yml"
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Semua dokumen wajib ada
+        run: |
+          set -e
+          for n in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do
+            f=$(ls docs/${n}-*.md 2>/dev/null | head -n1)
+            if [ -z "$f" ]; then
+              echo "::error::docs/${n}-*.md tidak ditemukan"
+              exit 1
+            fi
+            echo "OK $f"
+          done
+
+      - name: Struktur & panjang dokumen spesifikasi (02-14)
+        run: |
+          fail=0
+          shopt -s nullglob
+          files=(docs/0[2-9]-*.md docs/1[0-4]-*.md)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::Tidak ada dokumen spesifikasi ditemukan"
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            for h in "## Tujuan" "## Ruang Lingkup" "## Spesifikasi" "## Aturan Bisnis" "## Contoh Kasus" "## Acceptance Criteria" "## Referensi"; do
+              if ! grep -qF "$h" "$f"; then
+                echo "::error file=$f::Heading '$h' tidak ditemukan"
+                fail=1
+              fi
+            done
+            lines=$(wc -l < "$f")
+            if [ "$lines" -lt 150 ] || [ "$lines" -gt 400 ]; then
+              echo "::error file=$f::Panjang $lines baris (wajib 150-400)"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Tidak ada file rahasia / data user ter-commit
+        run: |
+          fail=0
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.|\.db$|\.db-wal$|\.db-shm$|(^|/)vendor/|(^|/)node_modules/'; then
+            echo "::error::File terlarang terdeteksi di repository"
+            fail=1
+          fi
+          if git ls-files '*.jks' '*.keystore' '*.p12' '*.pem' | grep -q .; then
+            echo "::error::File kredensial terdeteksi di repository"
+            fail=1
+          fi
+          exit $fail
