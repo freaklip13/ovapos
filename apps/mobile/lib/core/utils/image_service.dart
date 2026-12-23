@@ -17,7 +17,7 @@ class ImageService {
   final Future<Directory> Function() _documentsDirectory;
 
   /// Ambil dari kamera/galeri, resize maks 800×800, JPEG quality 85.
-  Future<File?> pickAndCompress({required ImageSource source}) async {
+  Future<File?> pickAndCompress({required ImageSource source, int maxSize = 800}) async {
     final picked = await _picker.pickImage(source: source, imageQuality: 100);
     if (picked == null) {
       return null;
@@ -29,10 +29,10 @@ class ImageService {
     }
 
     var output = decoded;
-    if (decoded.width > 800 || decoded.height > 800) {
+    if (decoded.width > maxSize || decoded.height > maxSize) {
       output = decoded.width >= decoded.height
-          ? img.copyResize(decoded, width: 800, interpolation: img.Interpolation.linear)
-          : img.copyResize(decoded, height: 800, interpolation: img.Interpolation.linear);
+          ? img.copyResize(decoded, width: maxSize, interpolation: img.Interpolation.linear)
+          : img.copyResize(decoded, height: maxSize, interpolation: img.Interpolation.linear);
     }
 
     final jpeg = img.encodeJpg(output, quality: 85);

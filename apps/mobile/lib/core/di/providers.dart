@@ -15,6 +15,7 @@ import '../../features/sales/data/checkout_service.dart';
 import '../../features/sales/data/calculation_service.dart';
 import '../../features/sales/data/table_repository.dart';
 import '../../features/settings/data/settings_repository.dart';
+import '../../features/shift/data/shift_repository.dart';
 import '../../features/transactions/data/transaction_number.dart';
 import '../../features/transactions/data/transaction_repository.dart';
 import '../../features/vouchers/data/voucher_repository.dart';
@@ -58,6 +59,10 @@ final checkoutServiceProvider = Provider<CheckoutService>((ref) {
 
 final tableRepositoryProvider = Provider<TableRepository>((ref) {
   return TableRepository(ref.watch(databaseProvider));
+});
+
+final shiftRepositoryProvider = Provider<ShiftRepository>((ref) {
+  return ShiftRepository(ref.watch(databaseProvider));
 });
 
 final calculationServiceProvider = Provider<CalculationService>((ref) {

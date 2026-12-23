@@ -16,6 +16,7 @@ class HomePage extends ConsumerWidget {
     final canTransactions =
         permissions.contains('transaction.view.own') || permissions.contains('transaction.view.all');
     final canSettings = permissions.contains('settings.manage');
+    final canShift = permissions.contains('shift.open');
 
     return Scaffold(
       appBar: AppBar(title: const Text('OvaPOS')),
@@ -43,6 +44,14 @@ class HomePage extends ConsumerWidget {
                     label: const Text('Transaksi'),
                   ),
                 ],
+                if (canShift) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/shift'),
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('Shift & Kas'),
+                  ),
+                ],
                 if (canProducts) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -60,6 +69,12 @@ class HomePage extends ConsumerWidget {
                   ),
                 ],
                 if (canSettings) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/settings'),
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Pengaturan'),
+                  ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/vouchers'),

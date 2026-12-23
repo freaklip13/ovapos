@@ -165,13 +165,22 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     }
     setState(() => _loading = true);
     try {
+      final shift = await ref.read(shiftRepositoryProvider).findActiveByDevice();
+      if (shift == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Buka shift dulu sebelum berjualan.')),
+          );
+          context.push('/shift/open');
+        }
+        return;
+      }
       final checkout = ref.read(checkoutServiceProvider);
-      final shiftId = await checkout.ensureOpenShift(user.id);
       final tx = await checkout.checkout(
         cart: ref.read(cartProvider),
         payments: _payments,
         kasirId: user.id,
-        shiftId: shiftId,
+        shiftId: shift.id,
         config: config,
         allowDiscountAboveLimit: session.roleName == 'manager' || session.roleName == 'owner',
       );

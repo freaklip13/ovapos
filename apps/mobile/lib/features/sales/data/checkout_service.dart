@@ -27,28 +27,6 @@ class CheckoutService {
   final AppDatabase _db;
   final TransactionNumberService _numberService;
 
-  /// Shift aktif untuk kasir, atau buat shift baru (placeholder 3a; UI
-  /// buka/tutup shift penuh ada di Sesi 4).
-  Future<String> ensureOpenShift(String kasirId) async {
-    final open = await (_db.select(_db.shifts)
-          ..where((t) => t.kasirId.equals(kasirId) & t.status.equals('open'))
-          ..limit(1))
-        .getSingleOrNull();
-    if (open != null) {
-      return open.id;
-    }
-
-    final id = newId();
-    await _db.into(_db.shifts).insert(
-          ShiftsCompanion.insert(
-            id: Value(id),
-            kasirId: kasirId,
-            catatan: const Value('Auto-open (3a)'),
-          ),
-        );
-    return id;
-  }
-
   Future<Transaction> checkout({
     required CartState cart,
     required List<PaymentInput> payments,

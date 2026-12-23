@@ -32,4 +32,14 @@ abstract final class SettingsKeys {
   static const receiptFooterText = 'receipt.footer_text';
   static const receiptQrMode = 'receipt.qr_mode';
   static const paymentCashDrawerAuto = 'payment.cash_drawer_auto';
+  static const storeNama = 'store.nama';
+  static const storeAlamat = 'store.alamat';
+  static const storeTelepon = 'store.telepon';
+  static const storeEmail = 'store.email';
+  static const storeNpwp = 'store.npwp';
+  static const storeLogoPath = 'store.logo_path';
+  static const storeTimezone = 'store.timezone';
+  static const sessionIdleTimeout = 'session.idle_timeout_menit';
+  static const dateFormat = 'format.tanggal';
+  static const stockAllowNegative = 'stock.allow_negative';
 }

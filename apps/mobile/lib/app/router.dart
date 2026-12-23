@@ -14,8 +14,15 @@ import '../features/sales/ui/barcode_scanner_page.dart';
 import '../features/sales/ui/payment_page.dart';
 import '../features/sales/ui/receipt_page.dart';
 import '../features/sales/ui/sales_page.dart';
+import '../features/settings/ui/general_settings_page.dart';
 import '../features/settings/ui/payment_settings_page.dart';
 import '../features/settings/ui/printer_settings_page.dart';
+import '../features/settings/ui/settings_index_page.dart';
+import '../features/settings/ui/store_settings_page.dart';
+import '../features/shift/ui/cash_movement_page.dart';
+import '../features/shift/ui/close_shift_page.dart';
+import '../features/shift/ui/open_shift_page.dart';
+import '../features/shift/ui/shift_list_page.dart';
 import '../features/transactions/ui/transaction_detail_page.dart';
 import '../features/transactions/ui/transaction_list_page.dart';
 import '../features/vouchers/ui/voucher_form_page.dart';
@@ -87,6 +94,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/settings/payment', builder: (_, __) => const PaymentSettingsPage()),
       GoRoute(path: '/settings/printer', builder: (_, __) => const PrinterSettingsPage()),
+      GoRoute(path: '/settings', builder: (_, __) => const SettingsIndexPage()),
+      GoRoute(path: '/settings/store', builder: (_, __) => const StoreSettingsPage()),
+      GoRoute(path: '/settings/general', builder: (_, __) => const GeneralSettingsPage()),
+      GoRoute(path: '/shift', builder: (_, __) => const ShiftListPage()),
+      GoRoute(path: '/shift/open', builder: (_, __) => const OpenShiftPage()),
+      GoRoute(path: '/shift/close', builder: (_, __) => const CloseShiftPage()),
+      GoRoute(path: '/shift/cash-movement', builder: (_, __) => const CashMovementPage()),
       GoRoute(path: '/categories', builder: (_, __) => const CategoryListPage()),
       GoRoute(path: '/categories/new', builder: (_, __) => const CategoryFormPage()),
       GoRoute(
@@ -117,6 +131,18 @@ String? _requiredPermission(String location) {
       location == '/transactions' ||
       location.startsWith('/transactions/detail/')) {
     return 'transaction.view.own';
+  }
+  if (location == '/shift' || location == '/shift/open') {
+    return 'shift.open';
+  }
+  if (location == '/shift/close') {
+    return 'shift.close';
+  }
+  if (location == '/shift/cash-movement') {
+    return 'cash.movement';
+  }
+  if (location == '/settings' || location.startsWith('/settings/')) {
+    return 'settings.manage';
   }
   if (location == '/vouchers' ||
       location == '/vouchers/new' ||
