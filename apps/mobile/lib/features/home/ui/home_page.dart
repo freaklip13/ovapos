@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/di/providers.dart';
+import '../../../core/settings/settings_keys.dart';
 import '../../auth/state/session_notifier.dart';
 
 class HomePage extends ConsumerWidget {
@@ -17,6 +19,8 @@ class HomePage extends ConsumerWidget {
         permissions.contains('transaction.view.own') || permissions.contains('transaction.view.all');
     final canSettings = permissions.contains('settings.manage');
     final canShift = permissions.contains('shift.open');
+    final storeName = ref.watch(appSettingsProvider).valueOrNull?[SettingsKeys.storeNama] ?? 'OvaPOS';
+    final activeShift = ref.watch(activeShiftProvider).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(title: const Text('OvaPOS')),
@@ -29,8 +33,37 @@ class HomePage extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Home - ${user?.nama ?? ''}', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 24),
+                Text(storeName, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 4),
+                Text('${user?.nama ?? ''} · ${ref.watch(sessionProvider).roleName ?? ''}'),
+                const SizedBox(height: 8),
+                if (activeShift == null)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        children: [
+                          const Expanded(child: Text('Belum buka shift')),
+                          FilledButton(
+                            onPressed: () async {
+                              await context.push('/shift/open');
+                              ref.invalidate(activeShiftProvider);
+                            },
+                            child: const Text('Buka Shift'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(
+                      avatar: Icon(Icons.check_circle, color: Colors.green, size: 18),
+                      label: Text('Shift aktif'),
+                    ),
+                  ),
+                const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: () => context.push('/sales'),
                   icon: const Icon(Icons.point_of_sale),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/approval_dialog.dart';
 import '../../../core/db/database.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/settings/settings_keys.dart';
@@ -22,6 +23,7 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
   Transaction? _tx;
   List<TransactionItem> _items = const [];
   List<Payment> _payments = const [];
+  List<Refund> _refunds = const [];
   String? _kasir;
   bool _loading = true;
 
@@ -36,12 +38,14 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
     final tx = await repo.getById(widget.transactionId);
     final items = await repo.itemsFor(widget.transactionId);
     final payments = await repo.paymentsFor(widget.transactionId);
+    final refunds = await repo.refundsFor(widget.transactionId);
     final kasir = tx == null ? null : await ref.read(authRepositoryProvider).getById(tx.kasirId);
     if (!mounted) return;
     setState(() {
       _tx = tx;
       _items = items;
       _payments = payments;
+      _refunds = refunds;
       _kasir = kasir?.nama;
       _loading = false;
     });
@@ -104,6 +108,85 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
     );
   }
 
+  Future<void> _void() async {
+    final tx = _tx;
+    final user = ref.read(sessionProvider).user;
+    if (tx == null || user == null) return;
+
+    final reason = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Void Transaksi'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${tx.nomor} · ${formatRupiah(tx.total)}'),
+            const SizedBox(height: 8),
+            TextField(
+              controller: reason,
+              maxLength: 200,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Alasan (10–200 karakter)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Void'),
+          ),
+        ],
+      ),
+    );
+    final text = reason.text.trim();
+    reason.dispose();
+    if (confirmed != true || !mounted) return;
+    if (text.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Alasan void wajib 10–200 karakter.')),
+      );
+      return;
+    }
+
+    var userId = user.id;
+    if (ref.read(sessionProvider).roleName == 'kasir') {
+      final approver = await requestManagerApproval(context, ref, action: 'Void transaksi');
+      if (approver == null) return;
+      userId = approver.id;
+    }
+
+    try {
+      await ref.read(voidServiceProvider).voidTransaction(
+            transactionId: tx.id,
+            alasan: text,
+            userId: userId,
+          );
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Transaksi di-void.')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  Future<void> _openRefund() async {
+    final tx = _tx;
+    if (tx == null) return;
+    final changed = await context.push<bool>('/transactions/refund/${tx.id}');
+    if (changed == true) {
+      await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -128,6 +211,22 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
             ],
           ),
           const SizedBox(height: 8),
+          if (tx.status == 'void')
+            Card(
+              color: Colors.red.shade100,
+              child: const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Transaksi ini sudah di-void.'),
+              ),
+            ),
+          if (tx.status == 'refund' || tx.status == 'partial_refund')
+            Card(
+              color: Colors.amber.shade100,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text('Transaksi ini sudah direfund (${tx.status}).'),
+              ),
+            ),
           Text('Kasir: ${_kasir ?? '-'}'),
           Text('Tipe: ${tx.tipeOrder} · Sumber: ${tx.sumberOrder}'),
           if (tx.mejaId != null) Text('Meja: ${tx.mejaId}'),
@@ -149,6 +248,19 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
           const SizedBox(height: 8),
           for (final payment in _payments) _line(payment.metode, payment.jumlah),
           _line('Kembalian', tx.kembalian),
+          if (_refunds.isNotEmpty) ...[
+            const Divider(height: 24),
+            const Text('Refund', style: TextStyle(fontWeight: FontWeight.bold)),
+            for (final refund in _refunds)
+              ListTile(
+                dense: true,
+                title: Text('${refund.nomor} · ${refund.metode}'),
+                subtitle: Text(
+                  '${formatRupiah(refund.totalRefund)} · terima barang: '
+                  '${refund.terimaBarang ? 'ya' : 'tidak'}',
+                ),
+              ),
+          ],
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: () => _reprint(),
@@ -163,14 +275,21 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
               label: const Text('Cetak Ulang Kitchen'),
             ),
           ],
-          if (canVoid) ...[
+          if (canVoid && tx.status == 'paid') ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Void tersedia di Sesi 4.')),
-              ),
+              onPressed: _void,
               icon: const Icon(Icons.cancel_outlined),
-              label: const Text('Void'),
+              label: const Text('Void Transaksi'),
+            ),
+          ],
+          if (ref.watch(sessionProvider.select((s) => s.permissions.contains('transaction.refund'))) &&
+              (tx.status == 'paid' || tx.status == 'partial_refund')) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _openRefund,
+              icon: const Icon(Icons.assignment_return_outlined),
+              label: const Text('Refund'),
             ),
           ],
         ],

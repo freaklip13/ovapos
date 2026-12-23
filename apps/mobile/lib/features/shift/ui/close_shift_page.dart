@@ -93,10 +93,16 @@ class _CloseShiftPageState extends ConsumerState<CloseShiftPage> {
           content: const Text('Rekap shift dapat dicetak.'),
           actions: [
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(context);
+                final result = await ref.read(printServiceProvider).printRekapShift(shift.id);
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Cetak rekap tersedia di Sesi 4b.')),
+                  SnackBar(
+                    content: Text(
+                      result.success ? 'Rekap terkirim ke printer.' : 'Cetak rekap gagal: ${result.error ?? '-'}',
+                    ),
+                  ),
                 );
               },
               child: const Text('Cetak Rekap'),

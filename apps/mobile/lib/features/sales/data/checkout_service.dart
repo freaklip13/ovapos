@@ -139,7 +139,14 @@ class CheckoutService {
                 calc.diskonTransaksiManual + calc.voucherDiscount + calc.memberDiscount,
               ),
               diskonDetail: Value(
-                jsonEncode(calc.components.map((c) => c.toJson()).toList()),
+                jsonEncode([
+                  for (final component in calc.components)
+                    {
+                      ...component.toJson(),
+                      if (component.tipe == 'voucher' && cart.voucherKode != null)
+                        'kode': cart.voucherKode,
+                    },
+                ]),
               ),
               pajak: Value(calc.pajak),
               service: Value(calc.serviceCharge),

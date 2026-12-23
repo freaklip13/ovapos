@@ -142,4 +142,52 @@ void main() {
     final bytes = await service.generateStruk(sample(), paper: PaperSize.mm80);
     expect(bytes, isNotEmpty);
   });
+
+  test('rekap shift: komponen tampil dan baris <= 32 karakter', () {
+    const data = RekapShiftData(
+      storeNama: 'TOKO OVA',
+      kasir: 'Budi',
+      periodeLabel: '23/12/2026 08:00 - 17:00',
+      kasAwal: 100000,
+      tunai: 500000,
+      nonTunai: 200000,
+      transaksi: 12,
+      cashIn: 50000,
+      cashOut: 30000,
+      refundTunai: 20000,
+      kasSistem: 600000,
+      kasFisik: 590000,
+      selisih: -10000,
+      catatan: 'kurang 10rb',
+    );
+    final lines = service.layoutRekapShift(data);
+    final text = lines.join('\n');
+
+    expect(text, contains('REKAP SHIFT'));
+    expect(text, contains('Kas Sistem'));
+    expect(text, contains('Tanda tangan'));
+    expect(lines.any((l) => l.contains('Selisih') && l.contains('-10.000')), isTrue);
+    for (final line in lines) {
+      expect(line.length, lessThanOrEqualTo(32), reason: line);
+    }
+  });
+
+  test('generateRekapShift menghasilkan bytes', () async {
+    const data = RekapShiftData(
+      storeNama: 'Toko',
+      kasir: 'Budi',
+      periodeLabel: 'periode',
+      kasAwal: 0,
+      tunai: 0,
+      nonTunai: 0,
+      transaksi: 0,
+      cashIn: 0,
+      cashOut: 0,
+      refundTunai: 0,
+      kasSistem: 0,
+      kasFisik: 0,
+      selisih: 0,
+    );
+    expect(await service.generateRekapShift(data), isNotEmpty);
+  });
 }

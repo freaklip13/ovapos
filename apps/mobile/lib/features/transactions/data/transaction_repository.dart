@@ -45,4 +45,8 @@ class TransactionRepository {
   Future<List<Payment>> paymentsFor(String transactionId) {
     return (_db.select(_db.payments)..where((t) => t.transactionId.equals(transactionId))).get();
   }
+
+  Future<List<Refund>> refundsFor(String transactionId) {
+    return (_db.select(_db.refunds)..where((t) => t.transactionId.equals(transactionId))).get();
+  }
 }

@@ -56,6 +56,13 @@ class EscPosService {
         .toList();
   }
 
+  List<String> layoutRekapShift(RekapShiftData data, {int width = 32}) {
+    return _rekapLines(data, width)
+        .whereType<_TextLine>()
+        .map((line) => line.text)
+        .toList();
+  }
+
   Future<List<int>> generateStruk(
     ReceiptData data, {
     PaperSize paper = PaperSize.mm58,
@@ -70,8 +77,14 @@ class EscPosService {
     return _render(_kitchenLines(data, widthFor(paper)), paper);
   }
 
-  Future<List<int>> generateTest({PaperSize paper = PaperSize.mm58}) {
-    final width = widthFor(paper);
+  Future<List<int>> generateRekapShift(
+    RekapShiftData data, {
+    PaperSize paper = PaperSize.mm58,
+  }) {
+    return _render(_rekapLines(data, widthFor(paper)), paper);
+  }
+
+  Future<List<int>> generateTest({PaperSize paper = PaperSize.mm58}) {    final width = widthFor(paper);
     return _render(
       [
         _TextLine('OvaPOS', _LineStyle.centerBold),
@@ -181,8 +194,39 @@ class EscPosService {
     return lines;
   }
 
-  Future<List<int>> _render(List<_Line> lines, PaperSize paper) async {
-    final profile = await _profile();
+  List<_Line> _rekapLines(RekapShiftData d, int width) {
+    final lines = <_Line>[];
+    void add(String text, [_LineStyle style = _LineStyle.normal]) =>
+        lines.add(_TextLine(text, style));
+    void row(String left, String right) => add(_rowText(left, right, width));
+
+    add('REKAP SHIFT', _LineStyle.centerBold);
+    add(d.storeNama, _LineStyle.center);
+    add('Kasir: ${d.kasir}');
+    add(d.periodeLabel);
+    add('-' * width);
+    row('Kas Awal', _money(d.kasAwal));
+    row('Penjualan Tunai', _money(d.tunai));
+    row('Non-Tunai', _money(d.nonTunai));
+    row('Transaksi', '${d.transaksi}');
+    row('Cash In', _money(d.cashIn));
+    row('Cash Out', '-${_money(d.cashOut)}');
+    row('Refund Tunai', '-${_money(d.refundTunai)}');
+    add('-' * width);
+    row('Kas Sistem', _money(d.kasSistem));
+    row('Kas Fisik', _money(d.kasFisik));
+    row('Selisih', _money(d.selisih));
+    if (d.catatan != null && d.catatan!.isNotEmpty) {
+      add('Catatan: ${d.catatan}');
+    }
+    add('-' * width);
+    add('Tanda tangan:');
+    add('Kasir: ${d.kasir}');
+    add('Manager: ____________');
+    return lines;
+  }
+
+  Future<List<int>> _render(List<_Line> lines, PaperSize paper) async {    final profile = await _profile();
     final generator = Generator(paper, profile);
     var bytes = <int>[];
     bytes += generator.reset();

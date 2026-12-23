@@ -137,3 +137,37 @@ class KitchenData {
   final String kasir;
   final List<KitchenItem> items;
 }
+
+class RekapShiftData {
+  const RekapShiftData({
+    required this.storeNama,
+    required this.kasir,
+    required this.periodeLabel,
+    required this.kasAwal,
+    required this.tunai,
+    required this.nonTunai,
+    required this.transaksi,
+    required this.cashIn,
+    required this.cashOut,
+    required this.refundTunai,
+    required this.kasSistem,
+    required this.kasFisik,
+    required this.selisih,
+    this.catatan,
+  });
+
+  final String storeNama;
+  final String kasir;
+  final String periodeLabel;
+  final int kasAwal;
+  final int tunai;
+  final int nonTunai;
+  final int transaksi;
+  final int cashIn;
+  final int cashOut;
+  final int refundTunai;
+  final int kasSistem;
+  final int kasFisik;
+  final int selisih;
+  final String? catatan;
+}

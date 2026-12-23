@@ -18,6 +18,8 @@ import '../../features/settings/data/settings_repository.dart';
 import '../../features/shift/data/shift_repository.dart';
 import '../../features/transactions/data/transaction_number.dart';
 import '../../features/transactions/data/transaction_repository.dart';
+import '../../features/transactions/data/void_service.dart';
+import '../../features/transactions/data/refund_service.dart';
 import '../../features/vouchers/data/voucher_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -65,6 +67,10 @@ final shiftRepositoryProvider = Provider<ShiftRepository>((ref) {
   return ShiftRepository(ref.watch(databaseProvider));
 });
 
+final activeShiftProvider = FutureProvider<Shift?>((ref) {
+  return ref.watch(shiftRepositoryProvider).findActiveByDevice();
+});
+
 final calculationServiceProvider = Provider<CalculationService>((ref) {
   return const CalculationService();
 });
@@ -101,4 +107,12 @@ final printServiceProvider = Provider<PrintService>((ref) {
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   return TransactionRepository(ref.watch(databaseProvider));
+});
+
+final voidServiceProvider = Provider<VoidService>((ref) {
+  return VoidService(ref.watch(databaseProvider));
+});
+
+final refundServiceProvider = Provider<RefundService>((ref) {
+  return RefundService(ref.watch(databaseProvider));
 });

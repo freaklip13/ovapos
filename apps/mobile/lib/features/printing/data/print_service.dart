@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 
 import '../../../core/db/database.dart';
@@ -102,11 +103,109 @@ class PrintService {
     return processQueue(paper: paper);
   }
 
+  Future<PrintResult> printRekapShift(String shiftId, {PaperSize paper = PaperSize.mm58}) async {
+    await _jobs.enqueue(
+      tipe: 'rekap_shift',
+      referensiId: shiftId,
+      printerTujuan: 'pelanggan',
+      payload: jsonEncode({'kind': 'rekap_shift', 'shift_id': shiftId}),
+    );
+    return processQueue(paper: paper);
+  }
+
+  Future<List<int>> _renderRekapShift(String shiftId, PaperSize paper) async {
+    final shift = await (_db.select(_db.shifts)..where((t) => t.id.equals(shiftId))).getSingle();
+    final settings = {
+      for (final row in await _db.select(_db.settings).get()) row.key: row.value,
+    };
+
+    final paymentSum = _db.payments.jumlah.sum();
+    final paymentQuery = _db.selectOnly(_db.payments).join([
+      innerJoin(_db.transactions, _db.transactions.id.equalsExp(_db.payments.transactionId)),
+    ])
+      ..addColumns([paymentSum])
+      ..where(_db.transactions.shiftId.equals(shiftId) &
+          _db.transactions.status.isIn(['paid', 'partial_refund']) &
+          _db.payments.status.equals('sukses') &
+          _db.payments.metode.equals('tunai'));
+    final tunai = (await paymentQuery.getSingle()).read(paymentSum) ?? 0;
+
+    final nonTunaiSum = _db.payments.jumlah.sum();
+    final nonTunaiQuery = _db.selectOnly(_db.payments).join([
+      innerJoin(_db.transactions, _db.transactions.id.equalsExp(_db.payments.transactionId)),
+    ])
+      ..addColumns([nonTunaiSum])
+      ..where(_db.transactions.shiftId.equals(shiftId) &
+          _db.transactions.status.isIn(['paid', 'partial_refund']) &
+          _db.payments.status.equals('sukses') &
+          _db.payments.metode.isNotValue('tunai'));
+    final nonTunai = (await nonTunaiQuery.getSingle()).read(nonTunaiSum) ?? 0;
+
+    final txCount = _db.transactions.id.count();
+    final txQuery = _db.selectOnly(_db.transactions)
+      ..addColumns([txCount])
+      ..where(_db.transactions.shiftId.equals(shiftId) &
+          _db.transactions.status.isIn(['paid', 'partial_refund']));
+    final transaksi = (await txQuery.getSingle()).read(txCount) ?? 0;
+
+    final inSum = _db.cashMovements.jumlah.sum();
+    final inQuery = _db.selectOnly(_db.cashMovements)
+      ..addColumns([inSum])
+      ..where(_db.cashMovements.shiftId.equals(shiftId) & _db.cashMovements.tipe.equals('masuk'));
+    final cashIn = (await inQuery.getSingle()).read(inSum) ?? 0;
+
+    final outSum = _db.cashMovements.jumlah.sum();
+    final outQuery = _db.selectOnly(_db.cashMovements)
+      ..addColumns([outSum])
+      ..where(_db.cashMovements.shiftId.equals(shiftId) &
+          _db.cashMovements.tipe.isIn(['keluar', 'setor']));
+    final cashOut = (await outQuery.getSingle()).read(outSum) ?? 0;
+
+    final refundSum = _db.refunds.totalRefund.sum();
+    final refundQuery = _db.selectOnly(_db.refunds).join([
+      innerJoin(_db.transactions, _db.transactions.id.equalsExp(_db.refunds.transactionId)),
+    ])
+      ..addColumns([refundSum])
+      ..where(_db.refunds.metode.equals('tunai') & _db.transactions.shiftId.equals(shiftId));
+    final refundTunai = (await refundQuery.getSingle()).read(refundSum) ?? 0;
+
+    final kasSistem = shift.kasSistem ?? (shift.kasAwal + tunai - refundTunai + cashIn - cashOut);
+    final kasFisik = shift.kasAkhir ?? 0;
+
+    return _escpos.generateRekapShift(
+      RekapShiftData(
+        storeNama: settings['store.nama'] ?? 'OvaPOS',
+        kasir: shift.kasirId,
+        periodeLabel:
+            '${_dateLabel(shift.dibukaAt)} - ${shift.ditutupAt == null ? 'sekarang' : _dateLabel(shift.ditutupAt!)}',
+        kasAwal: shift.kasAwal,
+        tunai: tunai,
+        nonTunai: nonTunai,
+        transaksi: transaksi,
+        cashIn: cashIn,
+        cashOut: cashOut,
+        refundTunai: refundTunai,
+        kasSistem: kasSistem,
+        kasFisik: kasFisik,
+        selisih: shift.selisih ?? (kasFisik - kasSistem),
+        catatan: shift.catatan,
+      ),
+      paper: paper,
+    );
+  }
+
   Future<List<int>> _renderJob(PrintJob job, PaperSize paper) async {
     final payload = _decodePayload(job.payload);
     final kind = payload['kind'] as String? ?? job.tipe;
     if (kind == 'test') {
       return _escpos.generateTest(paper: paper);
+    }
+    if (kind == 'rekap_shift') {
+      final shiftId = payload['shift_id'] as String?;
+      if (shiftId == null) {
+        throw StateError('Payload rekap shift tanpa shift_id.');
+      }
+      return _renderRekapShift(shiftId, paper);
     }
 
     final transactionId = payload['transaction_id'] as String?;

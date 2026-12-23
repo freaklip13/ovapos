@@ -17,6 +17,7 @@ class _TransactionListPageState extends ConsumerState<TransactionListPage> {
   List<Transaction> _rows = const [];
   Map<String, String> _userNames = const {};
   int _days = 0;
+  bool _showVoid = false;
   bool _loading = true;
 
   @override
@@ -49,6 +50,8 @@ class _TransactionListPageState extends ConsumerState<TransactionListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final rows = _showVoid ? _rows : _rows.where((r) => r.status != 'void').toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Transaksi')),
       body: Column(
@@ -67,6 +70,11 @@ class _TransactionListPageState extends ConsumerState<TransactionListPage> {
                       _load();
                     },
                   ),
+                FilterChip(
+                  label: const Text('Tampilkan void'),
+                  selected: _showVoid,
+                  onSelected: (value) => setState(() => _showVoid = value),
+                ),
               ],
             ),
           ),
@@ -78,11 +86,16 @@ class _TransactionListPageState extends ConsumerState<TransactionListPage> {
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: ListView.separated(
-                          itemCount: _rows.length,
+                          itemCount: rows.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (context, index) {
-                            final tx = _rows[index];
-                            final isPaid = tx.status == 'paid';
+                            final tx = rows[index];
+                            final (label, color) = switch (tx.status) {
+                              'void' => ('VOID', Colors.red),
+                              'refund' => ('REFUND', Colors.orange),
+                              'partial_refund' => ('PARTIAL REFUND', Colors.orange),
+                              _ => ('PAID', Colors.green),
+                            };
                             return ListTile(
                               title: Text(tx.nomor),
                               subtitle: Text(
@@ -99,11 +112,8 @@ class _TransactionListPageState extends ConsumerState<TransactionListPage> {
                                     style: const TextStyle(fontWeight: FontWeight.bold),
                                   ),
                                   Text(
-                                    tx.status,
-                                    style: TextStyle(
-                                      color: isPaid ? Colors.green : Theme.of(context).colorScheme.error,
-                                      fontSize: 12,
-                                    ),
+                                    label,
+                                    style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),

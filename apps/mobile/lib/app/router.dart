@@ -23,6 +23,7 @@ import '../features/shift/ui/cash_movement_page.dart';
 import '../features/shift/ui/close_shift_page.dart';
 import '../features/shift/ui/open_shift_page.dart';
 import '../features/shift/ui/shift_list_page.dart';
+import '../features/transactions/ui/refund_page.dart';
 import '../features/transactions/ui/transaction_detail_page.dart';
 import '../features/transactions/ui/transaction_list_page.dart';
 import '../features/vouchers/ui/voucher_form_page.dart';
@@ -86,6 +87,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/transactions/detail/:id',
         builder: (_, state) => TransactionDetailPage(transactionId: state.pathParameters['id']!),
       ),
+      GoRoute(
+        path: '/transactions/refund/:id',
+        builder: (_, state) => RefundPage(transactionId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/vouchers', builder: (_, __) => const VoucherListPage()),
       GoRoute(path: '/vouchers/new', builder: (_, __) => const VoucherFormPage()),
       GoRoute(
@@ -131,6 +136,9 @@ String? _requiredPermission(String location) {
       location == '/transactions' ||
       location.startsWith('/transactions/detail/')) {
     return 'transaction.view.own';
+  }
+  if (location.startsWith('/transactions/refund/')) {
+    return 'transaction.refund';
   }
   if (location == '/shift' || location == '/shift/open') {
     return 'shift.open';
