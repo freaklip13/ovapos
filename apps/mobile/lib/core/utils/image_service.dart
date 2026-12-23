@@ -42,16 +42,24 @@ class ImageService {
     return file;
   }
 
-  /// Simpan sebagai `products/{productId}.jpg`, kembalikan path relatif.
-  Future<String> saveProductImage(String productId, File sourceFile) async {
+  /// Simpan file ke [relativePath] di direktori dokumen aplikasi.
+  Future<String> saveImage(String relativePath, File sourceFile) async {
     final docs = await _documentsDirectory();
-    final dir = Directory(p.join(docs.path, 'products'));
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
+    final destination = File(p.joinAll([docs.path, ...relativePath.split('/')]));
+    if (!await destination.parent.exists()) {
+      await destination.parent.create(recursive: true);
     }
-    final destination = File(p.join(dir.path, '$productId.jpg'));
     await sourceFile.copy(destination.path);
-    return 'products/$productId.jpg';
+    return relativePath;
+  }
+
+  /// Simpan sebagai `products/{productId}.jpg`, kembalikan path relatif.
+  Future<String> saveProductImage(String productId, File sourceFile) {
+    return saveImage('products/$productId.jpg', sourceFile);
+  }
+
+  Future<String> savePaymentQrisImage(File sourceFile) {
+    return saveImage('payment/qris.jpg', sourceFile);
   }
 
   Future<void> deleteProductImage(String? relativePath) async {

@@ -7,6 +7,7 @@ import '../../../core/utils/id.dart';
 import '../../transactions/data/transaction_number.dart';
 import '../state/cart_state.dart';
 import 'calculation_service.dart';
+import 'payment_method.dart';
 
 class CheckoutException implements Exception {
   CheckoutException(this.message, {this.code});
@@ -48,9 +49,9 @@ class CheckoutService {
     return id;
   }
 
-  Future<Transaction> checkoutTunai({
+  Future<Transaction> checkout({
     required CartState cart,
-    required int dibayar,
+    required List<PaymentInput> payments,
     required String kasirId,
     required String shiftId,
     CalculationConfig config = const CalculationConfig(),
@@ -85,9 +86,41 @@ class CheckoutService {
         code: 'discount_limit',
       );
     }
-    if (dibayar < calc.total) {
-      throw CheckoutException('Jumlah bayar kurang dari total.', code: 'insufficient_payment');
+    if (payments.isEmpty) {
+      throw CheckoutException('Pilih minimal satu metode pembayaran.', code: 'payment_empty');
     }
+    if (payments.length > 3) {
+      throw CheckoutException('Maksimal 3 metode pembayaran.', code: 'too_many_payments');
+    }
+
+    var remaining = calc.total;
+    var totalPaid = 0;
+    for (var i = 0; i < payments.length; i++) {
+      final payment = payments[i];
+      if (payment.jumlah <= 0) {
+        throw CheckoutException('Jumlah pembayaran harus lebih dari 0.', code: 'invalid_payment');
+      }
+      if (payment.method == PaymentMethod.tunai) {
+        if (payment.jumlah >= remaining && i != payments.length - 1) {
+          throw CheckoutException(
+            'Pembayaran tunai melebihi sisa. Hapus pembayaran setelahnya.',
+            code: 'cash_overpay_not_last',
+          );
+        }
+      } else if (payment.jumlah > remaining) {
+        throw CheckoutException(
+          'Jumlah ${payment.method.label} melebihi tagihan.',
+          code: 'non_cash_overpay',
+        );
+      }
+      remaining -= payment.jumlah;
+      totalPaid += payment.jumlah;
+    }
+    if (remaining > 0) {
+      throw CheckoutException('Total pembayaran kurang dari tagihan.', code: 'insufficient_payment');
+    }
+
+    final metodeBayar = payments.length == 1 ? payments.single.method.kode : 'campuran';
 
     final transactionId = newId();
     final now = DateTime.now().toUtc().toIso8601String();
@@ -132,9 +165,9 @@ class CheckoutService {
               service: Value(calc.serviceCharge),
               pembulatan: Value(calc.pembulatan),
               total: Value(calc.total),
-              dibayar: Value(dibayar),
-              kembalian: Value(dibayar - calc.total),
-              metodeBayar: const Value('tunai'),
+              dibayar: Value(totalPaid),
+              kembalian: Value(totalPaid - calc.total),
+              metodeBayar: Value(metodeBayar),
               catatan: Value(cart.catatanPesanan),
               waktuBayar: Value(now),
             ),
@@ -156,15 +189,18 @@ class CheckoutService {
             );
       }
 
-      await _db.into(_db.payments).insert(
-            PaymentsCompanion.insert(
-              transactionId: transactionId,
-              metode: 'tunai',
-              jumlah: dibayar,
-              status: const Value('sukses'),
-              waktu: Value(now),
-            ),
-          );
+      for (final payment in payments) {
+        await _db.into(_db.payments).insert(
+              PaymentsCompanion.insert(
+                transactionId: transactionId,
+                metode: payment.method.kode,
+                jumlah: payment.jumlah,
+                referensi: Value(payment.referensi),
+                status: const Value('sukses'),
+                waktu: Value(now),
+              ),
+            );
+      }
 
       for (final item in cart.items.where((item) => item.trackStock)) {
         final sum = _db.stockMovements.qty.sum();
@@ -205,5 +241,26 @@ class CheckoutService {
 
       return (_db.select(_db.transactions)..where((t) => t.id.equals(transactionId))).getSingle();
     });
+  }
+
+  /// Kompatibilitas: pembayaran tunggal tunai.
+  Future<Transaction> checkoutTunai({
+    required CartState cart,
+    required int dibayar,
+    required String kasirId,
+    required String shiftId,
+    CalculationConfig config = const CalculationConfig(),
+    int memberDiskonPersen = 0,
+    bool allowDiscountAboveLimit = false,
+  }) {
+    return checkout(
+      cart: cart,
+      payments: [PaymentInput(method: PaymentMethod.tunai, jumlah: dibayar)],
+      kasirId: kasirId,
+      shiftId: shiftId,
+      config: config,
+      memberDiskonPersen: memberDiskonPersen,
+      allowDiscountAboveLimit: allowDiscountAboveLimit,
+    );
   }
 }

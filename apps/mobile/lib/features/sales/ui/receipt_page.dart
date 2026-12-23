@@ -137,6 +137,7 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
                     const SizedBox(height: 4),
                     for (final payment in _payments)
                       _line(payment.metode, payment.jumlah),
+                    _line('Dibayar', tx.dibayar),
                     _line('Kembalian', tx.kembalian),
                     const Divider(color: Colors.black),
                     if (_settings['receipt.footer_text']?.isNotEmpty ?? false)

@@ -68,6 +68,10 @@ final calculationConfigProvider = FutureProvider<CalculationConfig>((ref) async 
   return CalculationConfig.fromSettings(all);
 });
 
+final appSettingsProvider = FutureProvider<Map<String, String>>((ref) async {
+  return ref.watch(settingsRepositoryProvider).getAll();
+});
+
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   return TransactionRepository(ref.watch(databaseProvider));
 });

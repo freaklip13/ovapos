@@ -66,6 +66,12 @@ class HomePage extends ConsumerWidget {
                     icon: const Icon(Icons.confirmation_number_outlined),
                     label: const Text('Voucher'),
                   ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/settings/payment'),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: const Text('Pembayaran'),
+                  ),
                 ],
                 const SizedBox(height: 24),
                 TextButton(

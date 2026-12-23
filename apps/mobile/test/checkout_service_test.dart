@@ -4,6 +4,7 @@ import 'package:ovapos/core/db/database.dart';
 import 'package:ovapos/features/products/data/product_repository.dart';
 import 'package:ovapos/features/sales/data/checkout_service.dart';
 import 'package:ovapos/features/sales/data/calculation_service.dart';
+import 'package:ovapos/features/sales/data/payment_method.dart';
 import 'package:ovapos/features/sales/state/cart_state.dart';
 import 'package:ovapos/features/transactions/data/transaction_number.dart';
 import 'package:ovapos/features/vouchers/data/voucher_repository.dart';
@@ -308,5 +309,112 @@ void main() {
       allowDiscountAboveLimit: true,
     );
     expect(tx.diskonTransaksi, 1800);
+  });
+
+  test('split 2 metode: tunai 50.000 + QRIS 2.200', () async {
+    await insertProduct('p1');
+    final tx = await service.checkout(
+      cart: CartState(items: [item('p1', harga: 52200)]),
+      payments: const [
+        PaymentInput(method: PaymentMethod.tunai, jumlah: 50000),
+        PaymentInput(method: PaymentMethod.qris, jumlah: 2200),
+      ],
+      kasirId: 'u1',
+      shiftId: 's1',
+    );
+
+    expect(tx.metodeBayar, 'campuran');
+    expect(tx.dibayar, 52200);
+    expect(tx.kembalian, 0);
+    expect((await db.select(db.payments).get()).length, 2);
+  });
+
+  test('tunai overpay menghasilkan kembalian', () async {
+    await insertProduct('p1');
+    final tx = await service.checkout(
+      cart: CartState(items: [item('p1', harga: 52200)]),
+      payments: const [PaymentInput(method: PaymentMethod.tunai, jumlah: 60000)],
+      kasirId: 'u1',
+      shiftId: 's1',
+    );
+
+    expect(tx.kembalian, 7800);
+  });
+
+  test('QRIS pas', () async {
+    await insertProduct('p1');
+    final tx = await service.checkout(
+      cart: CartState(items: [item('p1', harga: 52200)]),
+      payments: const [PaymentInput(method: PaymentMethod.qris, jumlah: 52200)],
+      kasirId: 'u1',
+      shiftId: 's1',
+    );
+
+    expect(tx.metodeBayar, 'qris');
+    expect(tx.kembalian, 0);
+  });
+
+  test('QRIS overpay ditolak', () async {
+    await insertProduct('p1');
+    await expectLater(
+      service.checkout(
+        cart: CartState(items: [item('p1', harga: 52200)]),
+        payments: const [PaymentInput(method: PaymentMethod.qris, jumlah: 60000)],
+        kasirId: 'u1',
+        shiftId: 's1',
+      ),
+      throwsA(isA<CheckoutException>()),
+    );
+  });
+
+  test('split 3 metode valid', () async {
+    await insertProduct('p1');
+    final tx = await service.checkout(
+      cart: CartState(items: [item('p1', harga: 52200)]),
+      payments: const [
+        PaymentInput(method: PaymentMethod.tunai, jumlah: 20000),
+        PaymentInput(method: PaymentMethod.qris, jumlah: 30000),
+        PaymentInput(method: PaymentMethod.kartu, jumlah: 2200),
+      ],
+      kasirId: 'u1',
+      shiftId: 's1',
+    );
+
+    expect(tx.metodeBayar, 'campuran');
+    expect((await db.select(db.payments).get()).length, 3);
+  });
+
+  test('split 4 metode ditolak', () async {
+    await insertProduct('p1');
+    await expectLater(
+      service.checkout(
+        cart: CartState(items: [item('p1', harga: 52200)]),
+        payments: const [
+          PaymentInput(method: PaymentMethod.tunai, jumlah: 10000),
+          PaymentInput(method: PaymentMethod.qris, jumlah: 10000),
+          PaymentInput(method: PaymentMethod.transfer, jumlah: 10000),
+          PaymentInput(method: PaymentMethod.kartu, jumlah: 22200),
+        ],
+        kasirId: 'u1',
+        shiftId: 's1',
+      ),
+      throwsA(isA<CheckoutException>()),
+    );
+  });
+
+  test('split 2 non-tunai yang melebihi tagihan ditolak', () async {
+    await insertProduct('p1');
+    await expectLater(
+      service.checkout(
+        cart: CartState(items: [item('p1', harga: 52200)]),
+        payments: const [
+          PaymentInput(method: PaymentMethod.qris, jumlah: 30000),
+          PaymentInput(method: PaymentMethod.transfer, jumlah: 30000),
+        ],
+        kasirId: 'u1',
+        shiftId: 's1',
+      ),
+      throwsA(isA<CheckoutException>()),
+    );
   });
 }

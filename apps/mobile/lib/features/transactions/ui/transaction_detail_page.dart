@@ -69,6 +69,7 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
           Row(
             children: [
               Expanded(child: Text(_date(tx.createdAt), style: Theme.of(context).textTheme.titleMedium)),
+              if (tx.metodeBayar == 'campuran') const Chip(label: Text('Campuran')),
               Chip(label: Text(tx.status)),
             ],
           ),

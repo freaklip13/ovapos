@@ -259,10 +259,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              const IconButton.filledTonal(
-                tooltip: 'Scan tersedia di Sesi 3b',
-                onPressed: null,
-                icon: Icon(Icons.qr_code_scanner),
+              IconButton.filledTonal(
+                tooltip: 'Scan barcode',
+                onPressed: () => context.push('/sales/scan'),
+                icon: const Icon(Icons.qr_code_scanner),
               ),
             ],
           ),
