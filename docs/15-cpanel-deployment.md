@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-Menetapkan cara men-deploy backend Laravel 11 OvaPOS ke cPanel shared
+Menetapkan cara men-deploy backend Laravel 13 OvaPOS ke cPanel shared
 hosting (tanpa Docker, tanpa VPS), termasuk struktur direktori, konfigurasi
 `.env`, database, cron, permission, rilis, rollback, dan troubleshooting.
 

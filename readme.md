@@ -7,7 +7,7 @@ Aplikasi kasir tablet offline-first untuk UMKM Indonesia (retail, F&B, layanan).
 | Komponen | Stack | Lokasi |
 |----------|-------|--------|
 | Mobile POS | Flutter 3.24 + Drift + Riverpod | `apps/mobile/` |
-| Backend API | Laravel 11 + PHP 8.3 + MySQL 8/MariaDB 10.6 (Sanctum, Scramble) | `services/api/` |
+| Backend API | Laravel 13 + PHP 8.3 + MySQL 8/MariaDB 10.6 (Sanctum, Scramble) | `services/api/` |
 | Spesifikasi | Markdown | `docs/` |
 
 Mobile berjalan **100% offline** untuk operasional POS. Backend opsional, dipakai

@@ -39,7 +39,7 @@ landscape default, portrait didukung. Layar 7"–10", optimal 1280×800.
 | Komponen | Pilihan | Versi |
 |----------|---------|-------|
 | Bahasa | PHP | 8.3 |
-| Framework | Laravel | 11.x |
+| Framework | Laravel | 13.x |
 | Database | MySQL 8 / MariaDB 10.6+ | native cPanel |
 | Auth | Laravel Sanctum (token) | — |
 | Validasi | FormRequest + Rule | — |

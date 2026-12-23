@@ -1,23 +1,33 @@
-# OvaPOS Mobile (draft)
+# OvaPOS Mobile
 
-Aplikasi kasir tablet Flutter untuk OvaPOS. **Belum dibuat** — skeleton
-menunggu Flutter SDK 3.24.x terpasang (Sesi 0).
+Aplikasi kasir tablet Flutter untuk OvaPOS (offline-first).
 
-Setelah SDK tersedia:
+## Stack
+
+Flutter 3.24.x · Riverpod · Drift + SQLCipher · `esc_pos_utils_plus` ·
+`mobile_scanner` · `flutter_blue_plus` · `dio` · `pdf`/`excel`/`share_plus` ·
+`go_router`.
+
+## Menjalankan
 
 ```bash
-flutter create --org id.ovapos --project-name ovapos .
 flutter pub get
+dart run build_runner build --delete-conflicting-outputs
 flutter analyze
 flutter test
+flutter run
 ```
 
-Struktur folder mengikuti `docs/01-tech-architecture.md`:
+## Struktur
 
 ```
 lib/
-  app/        # router, theme, app widget
+  app/        # router, theme
   core/       # db (Drift), di (Riverpod), utils, errors, constants
-  features/   # auth, products, sales, transactions, printing, ...
+  features/   # auth, products, inventory, sales, transactions, printing,
+              # reports, settings, shift, backup, customers, staff, suppliers
   shared/     # widgets, models
 ```
+
+Skema database v1 ada di `docs/02a-drift-schema-v1.sql`; Sesi 0 baru
+mengimplementasikan tabel `settings`.

@@ -56,7 +56,7 @@ dimulai sebelum master produk (3) stabil karena keranjang bergantung padanya.
 | 5 | Laporan | Laporan penjualan (harian/periode/kasir/metode/produk), export XLSX & PDF |
 | 6 | Dashboard | Ringkasan manager: omzet hari ini, transaksi, produk terlaris |
 | 7 | Cloud Backup | Backup & restore Google Drive, enkripsi file |
-| 8 | Backend | Laravel 11: health check, auth Sanctum, Scramble OpenAPI, deploy cPanel |
+| 8 | Backend | Laravel 13: health check, auth Sanctum, Scramble OpenAPI, deploy cPanel |
 
 **Dependensi**: M1 lulus gate; transaksi M1 punya total tersimpan (untuk
 laporan); permission M2 memakai tabel roles/permissions dari 02.
