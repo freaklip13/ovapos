@@ -58,14 +58,19 @@ Rentang tanggal dihitung pada zona waktu toko (`store.timezone`), dari
 - **Total diterima** = Σ `total` (termasuk pajak, service, pembulatan).
 - **Transaksi efektif** = status `paid` atau `partial_refund`, bukan
   `void`, bukan arsip (`deleted_at`), dikurangi dampak refund.
-- **HPP** = Σ (`harga_modal` snapshot × qty) − HPP item refund. JANGAN memakai
-  `products.harga_modal` saat ini.
+- **HPP** = Σ (`harga_modal` snapshot × qty) − Σ (`harga_modal` snapshot
+  × qty_refund × [terima_barang = true]). HPP hanya dikurangi bila barang fisik
+  dikembalikan; bila barang tidak kembali (mis. makanan sudah dimakan), HPP
+  tetap karena biaya sudah keluar. JANGAN memakai `products.harga_modal` saat ini.
 - **Laba kotor** = Omzet − HPP. Margin = Laba kotor ÷ Omzet × 100.
 - **Diskon** = Σ `diskon_item` + Σ `diskon_transaksi`.
 - **Pajak** = Σ `transactions.pajak` (exclusive + nilai ekstraksi inclusive).
 - **Item terjual** = Σ qty item − qty refund.
-- **Refund** mengurangi omzet, HPP, item, dan total diterima proporsional.
+- **Refund** mengurangi omzet, item, dan total diterima proporsional; HPP hanya
+  dikurangi bila `terima_barang = true` (stok juga hanya kembali bila true).
+  Rujuk 07: aturan refund + `terima_barang`.
 - Void dan arsip tidak masuk metrik mana pun kecuali dihitung terpisah.
+- Sumber tabel: 02 (`transactions`, `transaction_items`, `diskon_detail`).
 
 ### Daftar Laporan
 
@@ -166,6 +171,7 @@ Setiap laporan dapat di-export XLSX dan PDF kecuali dinyatakan lain.
   `metode_bayar`, `product_id`).
 - Pagination 50 baris untuk laporan detail; ringkasan dihitung di query terpisah.
 - Export dijalankan di background dengan indikator progres dan dapat dibatalkan.
+- Index mengikuti 02 (daftar index wajib).
 
 ### Backend Sync (Opsional)
 
@@ -176,7 +182,7 @@ Setiap laporan dapat di-export XLSX dan PDF kecuali dinyatakan lain.
 
 Agregat dikirim manual/terjadwal saat online dengan `idempotency_key`
 (`device_id:ringkasan:tanggal`). Backend hanya untuk dashboard admin web,
-bukan sumber kebenaran laporan lokal.
+bukan sumber kebenaran laporan lokal. Untuk restore, rujuk 13 B1/B2.
 
 ## Aturan Bisnis
 
@@ -205,6 +211,11 @@ Output: laporan bulan lalu TIDAK berubah karena memakai snapshot
 Input: 22/12 00:00–23/12 23:59 WITA.
 Output: transaksi 22/12 23:30 WITA masuk tanggal 22, bukan 23, karena
 rentang dihitung di zona toko.
+
+**Kasus 4 — Refund tanpa barang kembali.**
+Input: 1 Kopi Susu Rp 18.000 (HPP Rp 7.000) direfund, `terima_barang = false`.
+Output: omzet dan total diterima berkurang; HPP TETAP Rp 7.000; stok tidak
+bertambah; laba kotor turun sebesar omzet refund.
 
 ## Acceptance Criteria
 

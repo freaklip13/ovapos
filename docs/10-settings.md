@@ -106,6 +106,8 @@ transaksi DB yang sama dengan checkout.
 | payment.tunai_enabled | bool | true | Minimal 1 metode aktif | Checkout |
 | payment.qris_enabled | bool | true | — | Checkout |
 | payment.qris_static_image | text | null | PNG/JPG, maks 1 MB | Layar & struk QRIS statis |
+| qris.merchant_name | text | "Toko Ova" | Maks 100 | Nama merchant pada QRIS |
+| cash.denominations | text JSON | [100000,50000,20000,10000,5000,2000,1000,500,200,100] | Array integer > 0 | Tombol cepat tunai & hitung drawer |
 | payment.qris_mode | enum | `statis` | `statis`, `dinamis` (butuh online) | Checkout |
 | payment.transfer_enabled | bool | true | — | Checkout |
 | payment.bank_nama | text | "" | Maks 50 | Layar transfer |
@@ -146,6 +148,11 @@ Pairing dan test print mengikuti 08.
 | hold.ttl_jam | integer | 24 | 1–72 | Hold order |
 | shift.selisih_threshold | integer | 50000 | ≥ 0 | PIN manager saat \|selisih\| melebihi nilai ini |
 | cash.out_threshold | integer | 500000 | ≥ 0 | PIN manager untuk cash out besar |
+| shift.enabled | bool | true | — | Menu buka/tutup shift & kas |
+| service_charge.persen | integer | 0 | 0–10000 | Service charge saat checkout |
+| audit.retention_bulan | integer | 24 | ≥ 12 | Retensi audit log |
+| backup.drive_enabled | bool | false | — | Menu backup Google Drive |
+| loyalty.enabled | bool | false | — | Fitur member, poin, tier |
 
 ### Stok
 

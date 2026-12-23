@@ -29,17 +29,13 @@ kolom di dokumen ini; perubahan skema hanya boleh lewat migrasi berversi.
 | Status/enum | `text` | Huruf kecil, dikunci dengan `check`. |
 | JSON | `text` | Disimpan apa adanya, divalidasi di service. |
 
-Konvensi kolom umum: `id TEXT PRIMARY KEY` (UUID v4 dibuat di perangkat agar
-tidak bentrok saat sync), `created_at TEXT NOT NULL`, `updated_at TEXT NOT
-NULL`; `deleted_at TEXT NULL` pada tabel soft delete; `sync_status INTEGER
-NOT NULL DEFAULT 0` (0 = lokal, 1 = pending, 2 = tersinkron) pada tabel yang
-bisa di-sync. Foreign key aktif: `PRAGMA foreign_keys = ON`.
+Konvensi kolom umum: `id TEXT PRIMARY KEY` (UUID v4 dibuat di perangkat agar tidak bentrok saat sync), `created_at TEXT NOT NULL`,
+`updated_at TEXT NOT NULL`; `deleted_at TEXT NULL` pada tabel soft delete; `sync_status INTEGER NOT NULL DEFAULT 0` (0 = lokal, 1 = pending, 2 = tersinkron) pada tabel yang bisa di-sync. Foreign key aktif: `PRAGMA foreign_keys = ON`.
 
 ### ERD Ringkas
 ```
 categories ──< products ──< product_variants
                  ├──< product_modifiers >── modifier_groups ──< modifiers · product_recipes (BOM) · combo_items >── product_combos
-
 customers ──< transactions >── transaction_items ──< transaction_item_modifiers · customers >── customer_tiers · transactions ──< payments
 users ──< shifts ──< transactions · users ──< audit_logs · shifts ──< cash_movements · suppliers ──< purchase_orders ──< purchase_order_items · products ──< stock_movements
 ```
@@ -194,6 +190,12 @@ text nullable (approval code/order id QRIS), `status` text DEFAULT 'sukses'
 check ('pending','sukses','gagal','refund'), `waktu` text UTC, `created_at`.
 Index (`transaction_id`), (`status`).
 
+**refunds** (per kejadian refund): `id` PK, `transaction_id` FK, `nomor`
+UNIQUE, `total_refund` integer, `metode` check ('tunai','qris','transfer'),
+`terima_barang` integer (0/1), `detail` text JSON
+[{transaction_item_id,qty,harga_modal}], `alasan` text, `user_id` FK,
+`created_at`. Index (`transaction_id`).
+
 **discounts**: `id` PK, `nama`, `tipe` check ('persen','nominal'), `nilai`
 integer (persen = basis point), `max_diskon` integer nullable, `min_belanja`
 integer DEFAULT 0, `butuh_pin_di_atas` integer DEFAULT 0, `is_active`,
@@ -289,12 +291,9 @@ Pembagian kepemilikan data: **mobile-only** = seluruh data operasional kasir (pr
 (metadata file cloud), `audit_logs` (opsional, pengawasan owner).
 
 ### Strategi Migrasi (Drift)
-- Versi awal: `schemaVersion = 1`. Versi naik **1** setiap ada perubahan
-  tabel, kolom, index, atau constraint.
-- JANGAN mengubah langkah migrasi lama; tambah langkah baru
-  `m.from == N && m.to == N+1`.
-- Wajib backup otomatis sebelum migrasi; jika gagal, tampilkan error dan
-  jangan hapus database lama. Uji migrasi dari fixture database versi lama.
+- Versi awal: `schemaVersion = 1`. Versi naik **1** setiap ada perubahan tabel, kolom, index, atau constraint.
+- JANGAN mengubah langkah migrasi lama; tambah langkah baru `m.from == N && m.to == N+1`.
+- Wajib backup otomatis sebelum migrasi; jika gagal, tampilkan error dan jangan hapus database lama. Uji migrasi dari fixture database versi lama.
 
 Contoh migrasi 1 → 2 (tambah kolom, index, tabel):
 
@@ -317,8 +316,7 @@ baru, salin data, hapus tabel lama, rename — semua dalam satu transaksi.
   transaksi DB yang sama dengan perubahan datanya.
 - `idempotency_key` = `device_id:entitas:entitas_id:updated_at`; backend
   menolak duplikat dengan key sama (response sukses, tanpa insert ulang).
-- Format payload: `{"idempotency_key":"dev-8f2a:transactions:7c1e:20261223T031500Z","device_id":"dev-8f2a",`
-  `"entitas":"transactions","operasi":"upsert","schema_version":1,"payload":{"id":"7c1e...","total":45000},"created_at":"2026-12-23T03:15:00Z"}`
+- Format payload: `{"idempotency_key":"dev-8f2a:transactions:7c1e:20261223T031500Z","device_id":"dev-8f2a","entitas":"transactions","operasi":"upsert","schema_version":1,"payload":{"id":"7c1e...","total":45000},"created_at":"2026-12-23T03:15:00Z"}`
 - Urutan proses: `pending` → `sent` → `acked` (purge) atau `failed`
   (retry dengan backoff, `retry_count` +1).
 - Konflik: transaksi append-only (menang perangkat); master data memakai
@@ -381,6 +379,7 @@ laporan kemarin tidak berubah; produk baru dipakai untuk transaksi baru.
 - [ ] `audit_logs` memiliki kolom `reason`; `transaction_items` memiliki `variant_nama_snapshot`.
 - [ ] `transactions` memiliki `diskon_detail` (JSON) untuk breakdown diskon.
 - [ ] Tabel `print_jobs` ada dengan index (status, dibuat_at).
+- [ ] Tabel `refunds` menyimpan `terima_barang` dan detail item refund.
 - [ ] `transactions` menyimpan seluruh komponen total, bukan hanya `total`.
 - [ ] Tidak ada jalur kode yang melakukan hard delete transaksi.
 - [ ] Index wajib di atas ada di migrasi v1.

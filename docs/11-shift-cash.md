@@ -24,11 +24,14 @@ adalah wadah akuntabilitas uang tunai selama satu periode kerja.
 - Ganti kasir di perangkat yang sama WAJIB menutup shift aktif terlebih
   dahulu (03).
 - Satu kasir hanya boleh punya satu shift `open` di satu perangkat.
+- Aturan 1 shift aktif per perangkat (bukan per kasir): pada satu tablet hanya
+  ada 1 drawer fisik, sehingga shift melekat ke perangkat. Ganti kasir di
+  tablet yang sama = tutup shift lalu buka shift baru.
 
 ### Buka Shift
 
 Prasyarat: tidak ada shift `open` di perangkat; user login aktif; permission
-`shift.open`.
+`shift.open` (tabel `shifts`, `cash_movements` di 02).
 
 Field: kasir (default & wajib user yang login), kas awal (integer ≥ 0, input
 uang fisik di drawer), catatan opsional. Tombol cepat pecahan uang (100.000,
@@ -47,7 +50,7 @@ pada user yang login.
 
 ### Tutup Shift
 
-Hak: kasir pemilik shift, atau manager/owner dengan PIN.
+Hak: kasir pemilik shift, atau manager/owner dengan PIN (tabel `shifts` di 02).
 
 Data yang dihitung sistem:
 
@@ -158,6 +161,8 @@ Wajib dicatat: `shift.open`, `shift.close`, `cash.in`, `cash.out`,
 sebelum/sesudah, alasan, perangkat, waktu.
 
 ### Edge Cases
+
+Rujuk 13 PW1 (mati mendadak saat transaksi) dan TZ1 (timezone).
 
 | Skenario | Perilaku |
 |---|---|

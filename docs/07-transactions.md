@@ -121,7 +121,10 @@ Syarat: status `paid` atau `partial_refund`, belum `void`, permission
 
 Parameter: penuh/sebagian, item + qty, metode refund (default metode asli:
 tunai/QRIS/transfer), `terima_barang` (default true untuk barang fisik),
-alasan wajib.
+alasan wajib. Setiap refund item wajib `terima_barang` (boolean): true → stok
+kembali, HPP dikurangi; false → stok tetap, HPP tetap. Bila item dalam satu
+refund memiliki flag berbeda, buat refund terpisah per flag. Kejadian refund
+disimpan di tabel `refunds` (02) beserta detail item.
 
 Perhitungan refund (integer):
 

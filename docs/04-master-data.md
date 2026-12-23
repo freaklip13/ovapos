@@ -184,26 +184,28 @@ Key-value (`settings.key` PK, `value` JSON). Key wajib per milestone:
 | store.telepon | "+62812…" | M1 |
 | store.logo_path | "…/logo.png" | M1 |
 | store.timezone | "Asia/Jakarta" | M1 |
-| receipt.footer | "Terima kasih" | M1 |
-| receipt.printer_width | 58 atau 80 | M1 |
-| tax.enabled / tax.persen / tax.tipe | true / 1100 / exclusive | M1 |
+| receipt.footer_text | "Terima kasih" | M1 |
+| printer.paper_width | 58 atau 80 | M1 |
+| tax.enabled / taxes.persen / taxes.tipe | true / 1100 / exclusive | M1 |
 | discount.limit_persen / limit_nominal | 0 / 0 | M1 |
 | session.idle_timeout_menit | 15 | M1 |
 | stock.allow_negative | false | M1 |
-| qris.static_image / qris.merchant_name | "…/qris.png" / "Toko Ova" | M1 |
+| payment.qris_static_image / qris.merchant_name | "…/qris.png" / "Toko Ova" | M1 |
 | shift.enabled | true | M2 |
 | cash.denominations | [100000, 50000, …] | M2 |
 | stock.opname_threshold_persen | 10 | M2 |
 | purchase.hpp_method | last_cost atau weighted_average | M2 |
 | audit.retention_bulan | 24 | M2 |
 | backup.drive_enabled | false | M2 |
-| loyalty.enabled | true | M3 |
+| loyalty.enabled | false | M3 |
 | bom.insufficient_policy | tolak atau peringatan | M3 |
-| service_charge.persen | 500 | M3 |
+| service_charge.persen | 0 (basis point) | M2 |
 
 Aturan: key yang tidak dikenal diabaikan (forward-compatible); nilai
 divalidasi saat ditulis; perubahan setting dicatat di audit log; setting
-hanya dibaca lewat service, bukan langsung dari widget.
+hanya dibaca lewat service, bukan langsung dari widget. Daftar lengkap key,
+default, validasi, dan dampak ada di 10-settings.md. Tabel di sini adalah
+ringkasan; jika berbeda, 10 adalah acuan.
 
 ### Aturan Lintas Entitas
 
