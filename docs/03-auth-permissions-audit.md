@@ -110,6 +110,8 @@ konfigurasi longgar: 20% atau Rp 50.000 (mana yang lebih dulu tercapai).
 
 ### Approval PIN Manager
 
+Notasi `P` pada kolom Kasir = aksi diizinkan hanya setelah approval PIN manager.
+
 Alur wajib:
 
 1. Kasir memicu aksi (contoh: Void transaksi).
@@ -140,7 +142,7 @@ aplikasi, tidak dihapus saat transaksi diarsipkan.
 | entity_id | entitas_id | text | ya | ID entitas |
 | before_json | data_sebelum | text JSON | tidak | Snapshot sebelum |
 | after_json | data_sesudah | text JSON | tidak | Snapshot sesudah |
-| reason | (dalam data_sesudah.reason) | text | untuk aksi sensitif | Wajib 10–200 karakter |
+| reason | reason | text | untuk aksi sensitif | Wajib 10–200 karakter |
 | device_id | perangkat | text | ya | UUID perangkat |
 
 Aksi yang WAJIB tercatat: login/logout, void, refund, hapus/arsip transaksi,
@@ -219,14 +221,12 @@ PIN manager; manager memasukkan PIN valid; transaksi menjadi `void`, stok
 dikembalikan, audit mencatat pelaku kasir, approver manager, alasan, snapshot
 `before/after`.
 
-**Kasus 2 — PIN salah 5×.**
-Input: PIN salah lima kali di layar login. Output: "PIN salah 5×. Coba lagi
-dalam 1 menit.", sesi tidak dibuat, audit `auth.login_failed` 5 baris.
-
-**Kasus 3 — Ganti kasir di tengah keranjang.**
-Input: kasir A menekan "Ganti Pengguna" dengan 3 item di keranjang. Output:
-keranjang disimpan `hold`, kasir B login, keranjang dapat dilanjutkan dengan
-`kasir_id` B saat checkout (atau A bila dilanjutkan A).
+**Kasus 2 — Audit log diskon besar.**
+Input: kasir menerapkan diskon 30% (di atas batas) dan manager menyetujui
+dengan PIN. Output: diskon diterapkan; audit `discount.above_limit` mencatat
+pelaku kasir, approver manager, alasan, `data_sebelum`/`data_sesudah`
+(diskon 0 → 30%, nominal Rp 0 → Rp 27.000), dan `device_id`. Tanpa approval,
+diskon ditolak dan tidak ada perubahan.
 
 ## Acceptance Criteria
 

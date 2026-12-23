@@ -258,10 +258,11 @@ Input: produk "Kopi Susu" punya 120 transaksi, owner menekan Hapus.
 Output: dialog "Produk pernah terjual dan tidak bisa dihapus. Nonaktifkan saja?"
 → `is_active = 0`; transaksi dan laporan lama tetap menampilkan produk tersebut.
 
-**Kasus 2 — Import CSV dengan 1 baris error.**
-Input: 3 baris; baris 3 memiliki SKU duplikat `KS-001`.
-Output: preview "2 valid, 1 error"; commit menyimpan 2 produk; laporan error
-menyebut "Baris 3: SKU KS-001 sudah ada."; tidak ada perubahan untuk baris 3.
+**Kasus 2 — Edit harga produk setelah transaksi.**
+Input: transaksi kemarin menjual Kopi Susu Rp 18.000; hari ini harga diubah
+menjadi Rp 20.000. Output: transaksi lama tetap Rp 18.000 (snapshot di 02);
+item baru memakai Rp 20.000; perubahan harga tercatat di audit log; item yang
+sudah ada di keranjang tidak ikut berubah.
 
 ## Acceptance Criteria
 

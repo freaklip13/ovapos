@@ -62,7 +62,7 @@ Alur:
    koreksi/lainnya + catatan).
 5. Review: total item dihitung, total selisih +/-.
 6. Bila total nilai selisih melebihi threshold (default Rp 100.000 atau 10%),
-   wajib PIN manager.
+   wajib PIN manager (rujuk 13 ST4).
 7. Simpan: mutasi `opname` dibuat per baris, saldo diperbarui, status
    `selesai`, laporan selisih dapat dicetak/di-export.
 
@@ -140,7 +140,8 @@ atau `sebagian` dapat menjadi `batal`. Status `selesai` final.
 
 Validasi: minimal 1 item; produk unik per PO (gabungkan qty); tidak boleh
 menerima lebih dari sisa; PO selesai hanya bila semua item diterima penuh
-atau manager mengonfirmasi penutupan dengan sisa.
+atau manager mengonfirmasi penutupan dengan sisa. Kiriman kurang/lebih
+ditangani sesuai 13 SUP1.
 
 Aksi terima barang: input qty diterima per item → konfirmasi → mutasi
 `pembelian` + update saldo + update HPP (bawah) + status PO, semuanya dalam
@@ -206,22 +207,19 @@ pengiriman ulang tidak menggandakan mutasi.
 
 ## Contoh Kasus
 
-**Kasus 1 — Penjualan F&B memotong BOM.**
-Input: jual 2× "Kopi Susu"; resep 200 ml susu + 15 g kopi.
-Output: mutasi `penjualan` −2 (produk jadi), `bahan_baku_terpakai` −400 ml
-susu, −30 g kopi. Bila susu sisa 300 ml dan policy `tolak`: checkout ditolak
-dengan pesan bahan kurang.
+**Kasus 1 — Opname dengan selisih besar.**
+Input: sistem 100 pcs, fisik 85 pcs, HPP Rp 5.000 (selisih −15 pcs =
+−Rp 75.000, 15% dari stok).
+Output: alasan wajib ("rusak"), PIN manager diminta karena persentase
+melebihi threshold 10%; setelah disetujui, mutasi `opname` −15 tersimpan,
+stok menjadi 85, dan audit mencatat approver + alasan.
 
-**Kasus 2 — Terima PO dan update HPP.**
-Input: stok 5 pcs, HPP Rp 8.000; terima 10 pcs × Rp 10.000.
-Output: `last_cost` → HPP Rp 10.000; `weighted_average` →
-(40.000 + 100.000) / 15 = Rp 9.333 (dibulatkan). Stok menjadi 15 pcs dan
-mutasi `pembelian` +10 tercatat.
-
-**Kasus 3 — Opname dengan selisih.**
-Input: sistem 10 pcs, fisik 8 pcs, HPP Rp 5.000.
-Output: selisih −2 pcs = −Rp 10.000, alasan "rusak" wajib; bila di atas
-threshold, minta PIN manager; setelah simpan, stok 8 dan mutasi `opname` −2.
+**Kasus 2 — PO diterima sebagian.**
+Input: PO 10 pcs, diterima 6 pcs @ Rp 10.000; stok 5 pcs, HPP Rp 8.000.
+Output: status PO `sebagian`, mutasi `pembelian` +6, stok 11 pcs;
+`last_cost` → HPP Rp 10.000 (`weighted_average` → (40.000 + 60.000) / 11 =
+Rp 9.091). Sisa 4 pcs tetap terbuka; menutup PO dengan sisa wajib konfirmasi
+manager.
 
 ## Acceptance Criteria
 
