@@ -38,13 +38,10 @@ bisa di-sync. Foreign key aktif: `PRAGMA foreign_keys = ON`.
 ### ERD Ringkas
 ```
 categories ──< products ──< product_variants
-                 ├──< product_modifiers >── modifier_groups ──< modifiers
-                 ├──< product_recipes (BOM: bahan_id -> products)
-                 └──< combo_items >── product_combos
+                 ├──< product_modifiers >── modifier_groups ──< modifiers · product_recipes (BOM) · combo_items >── product_combos
 
 customers ──< transactions >── transaction_items ──< transaction_item_modifiers · customers >── customer_tiers · transactions ──< payments
-users ──< shifts ──< transactions   users ──< audit_logs
-shifts ──< cash_movements · suppliers ──< purchase_orders ──< purchase_order_items · products ──< stock_movements
+users ──< shifts ──< transactions · users ──< audit_logs · shifts ──< cash_movements · suppliers ──< purchase_orders ──< purchase_order_items · products ──< stock_movements
 ```
 
 ### A. SQLite Mobile (Drift)
@@ -153,6 +150,7 @@ timestamps.
 | status | text | no | 'draft' | check ('draft','hold','paid','void','refund','partial_refund') |
 | subtotal | integer | no | 0 | Σ item, snapshot |
 | diskon_transaksi | integer | no | 0 | ≥ 0 |
+| diskon_detail | text | yes | null | JSON [{tipe,label,nominal}] rincian diskon untuk struk |
 | pajak | integer | no | 0 | Snapshot hasil hitung |
 | service | integer | no | 0 | Service charge F&B |
 | pembulatan | integer | no | 0 | Bisa negatif |
@@ -263,6 +261,15 @@ integer, `checksum` text (SHA-256), `jenis` check ('lokal','drive'),
 `retry_count` integer DEFAULT 0, `last_error` text nullable, `created_at`,
 `sent_at` nullable. Index (`status`,`created_at`).
 
+**print_jobs** (antrean cetak persisten, dirujuk 08): `id` PK, `tipe` check
+('struk','struk_void','kitchen','rekap_shift','test'), `referensi_id` text
+nullable (FK logis transactions/shifts), `printer_tujuan` text nullable
+('pelanggan'/'dapur'), `payload` text JSON, `status` check ('pending',
+'printing','printed','failed','skipped') DEFAULT 'pending', `percobaan`
+integer DEFAULT 0 (maks 3), `error_terakhir` text nullable, `dibuat_at` text,
+`selesai_at` text nullable. Index (`status`,`dibuat_at`) untuk FIFO; job
+`printed` > 7 hari dihapus saat backup harian.
+
 ### B. MySQL Backend (Laravel Migrations)
 Semua PK `CHAR(36)` UUID, `created_at`/`updated_at` `TIMESTAMP` UTC
 (konfigurasi Laravel `app.timezone = UTC`). Uang `BIGINT`.
@@ -277,9 +284,7 @@ Semua PK `CHAR(36)` UUID, `created_at`/`updated_at` `TIMESTAMP` UTC
 | webhooks | backend-only | id, provider, event, payload JSON, signature, status, received_at, processed_at | Order online |
 | audit_logs | mirror (opsional) | id, user_id, aksi, entitas, entitas_id, data JSON, perangkat, created_at | Push dari device bila online |
 
-Pembagian kepemilikan data: **mobile-only** = seluruh data operasional kasir
-(produk, transaksi, stok, PO, shift, kas, diskon, voucher, pajak, setting);
-**backend-only** = `devices`, `qris_transactions`, `webhooks`,
+Pembagian kepemilikan data: **mobile-only** = seluruh data operasional kasir (produk, transaksi, stok, PO, shift, kas, diskon, voucher, pajak, setting); **backend-only** = `devices`, `qris_transactions`, `webhooks`,
 `personal_access_tokens`; **mirror** = `users` (subset identitas), `backups`
 (metadata file cloud), `audit_logs` (opsional, pengawasan owner).
 
@@ -297,13 +302,9 @@ Contoh migrasi 1 → 2 (tambah kolom, index, tabel):
 ALTER TABLE transactions ADD COLUMN catatan_void TEXT;
 CREATE INDEX idx_transactions_status ON transactions(status);
 CREATE TABLE voucher_usages (
-  id TEXT PRIMARY KEY,
-  voucher_id TEXT NOT NULL REFERENCES vouchers(id),
-  transaction_id TEXT NOT NULL REFERENCES transactions(id),
-  pelanggan_id TEXT,
-  created_at TEXT NOT NULL,
-  UNIQUE(voucher_id, transaction_id)
-);
+  id TEXT PRIMARY KEY, voucher_id TEXT REFERENCES vouchers(id),
+  transaction_id TEXT REFERENCES transactions(id), pelanggan_id TEXT,
+  created_at TEXT NOT NULL, UNIQUE(voucher_id, transaction_id));
 ```
 
 Jika ada perubahan yang tidak aman (`drop column`, ubah tipe): buat tabel
@@ -316,11 +317,8 @@ baru, salin data, hapus tabel lama, rename — semua dalam satu transaksi.
   transaksi DB yang sama dengan perubahan datanya.
 - `idempotency_key` = `device_id:entitas:entitas_id:updated_at`; backend
   menolak duplikat dengan key sama (response sukses, tanpa insert ulang).
-- Format payload:
-  `{"idempotency_key":"dev-8f2a:transactions:7c1e:20261223T031500Z",`
-  `"device_id":"dev-8f2a","entitas":"transactions","operasi":"upsert",`
-  `"schema_version":1,"payload":{"id":"7c1e...","total":45000},`
-  `"created_at":"2026-12-23T03:15:00Z"}`
+- Format payload: `{"idempotency_key":"dev-8f2a:transactions:7c1e:20261223T031500Z","device_id":"dev-8f2a",`
+  `"entitas":"transactions","operasi":"upsert","schema_version":1,"payload":{"id":"7c1e...","total":45000},"created_at":"2026-12-23T03:15:00Z"}`
 - Urutan proses: `pending` → `sent` → `acked` (purge) atau `failed`
   (retry dengan backoff, `retry_count` +1).
 - Konflik: transaksi append-only (menang perangkat); master data memakai
@@ -381,6 +379,8 @@ laporan kemarin tidak berubah; produk baru dipakai untuk transaksi baru.
 - [ ] Setiap tabel soft-delete memiliki `deleted_at` dan index-nya.
 - [ ] `transaction_items` memiliki `harga_jual` dan `harga_modal` snapshot.
 - [ ] `audit_logs` memiliki kolom `reason`; `transaction_items` memiliki `variant_nama_snapshot`.
+- [ ] `transactions` memiliki `diskon_detail` (JSON) untuk breakdown diskon.
+- [ ] Tabel `print_jobs` ada dengan index (status, dibuat_at).
 - [ ] `transactions` menyimpan seluruh komponen total, bukan hanya `total`.
 - [ ] Tidak ada jalur kode yang melakukan hard delete transaksi.
 - [ ] Index wajib di atas ada di migrasi v1.

@@ -72,7 +72,7 @@ status, dan audit mini (created/edited/void/refund oleh siapa).
 | sumber order | Tidak | Koreksi via void + baru |
 | item, qty, modifier, harga | Tidak | Void + transaksi baru / refund |
 | diskon, pajak, total | Tidak | Void + transaksi baru / refund |
-| payments | Tidak | Koreksi via refund atau reset payment (07 ini) |
+| payments | Tidak | Koreksi via refund atau void + transaksi baru |
 
 Aturan: total final TIDAK boleh diedit langsung. Koreksi uang hanya melalui
 alur resmi:
@@ -90,11 +90,16 @@ item dan menawarkan void + transaksi baru.
 
 - Hanya manager/owner + PIN + alasan wajib.
 - Hanya untuk transaksi salah input/duplikat/test, BUKAN untuk retur
-  pelanggan (pakai refund).
+  pelanggan (pakai refund). Rujuk 13 T5.
 - Efek: `deleted_at` diisi, status `void`, stok dikembalikan, tidak tampil di
   list/laporan default (tampil hanya dengan filter "arsip").
 - Hanya selama shift masih aktif. Setelah shift tertutup, gunakan refund.
 - Baris, item, dan payment TIDAK dihapus permanen.
+
+**Void** = transaksi dibatalkan, `status = 'void'`, tetap tampil di daftar
+void & laporan sebagai void. **Arsip** = aksi terpisah di atas transaksi
+void, set `deleted_at`, sembunyi dari daftar void default; hanya manager,
+dengan alasan.
 
 ### Void
 
@@ -140,6 +145,9 @@ refund`, `jumlah` positif, `referensi` = nomor refund. Status transaksi:
 memakai nomor asal + `-R1`, `-R2`.
 
 Refund tidak boleh melebihi total yang sudah dibayar − refund sebelumnya.
+Qty refund ≤ qty terjual − qty_refund (rujuk 13 ST3).
+Transaksi dari shift yang sudah ditutup tidak dapat di-void; koreksi hanya
+via refund (persetujuan manager) + transaksi baru.
 Refund tunai mengurangi kas shift aktif.
 
 ### Perbandingan Aksi

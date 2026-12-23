@@ -116,6 +116,9 @@ Helper yang wajib tersedia (spec, bukan implementasi): `lineLR(left, right)`,
   dengan `qr_flutter` (atau setara) → bytes → perintah ESC/POS image.
 - Ukuran maksimal 200×200 dots (58 mm) / 300×300 dots (80 mm), error
   correction M. Bila URL terlalu panjang, fallback ke teks link.
+- Untuk M1 dan M2, QR di struk hanya QRIS statis (dari setting). Link
+  verifikasi `https://ovapos.id/r/{nomor}` ditunda ke M3 (butuh backend
+  endpoint).
 
 ### Kitchen Ticket
 
@@ -141,7 +144,8 @@ Helper yang wajib tersedia (spec, bukan implementasi): `lineLR(left, right)`,
 
 State job: `pending` → `printing` → `printed` | `failed` | `skipped`.
 
-- Disconnect/timeout saat cetak: retry otomatis 2× dengan jeda 500 ms.
+- Disconnect/timeout saat cetak: retry otomatis 2× setelah percobaan awal
+  (total 3 percobaan) dengan jeda 500 ms (rujuk 13 P1–P4).
 - Jika tetap gagal: dialog "Cetak gagal. Printer terputus." dengan tombol
   **Cetak ulang** dan **Lewati**.
 - Antrean FIFO maksimal 5 job. Bila penuh: job baru ditolak dengan pesan

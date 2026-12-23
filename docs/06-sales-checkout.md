@@ -68,7 +68,7 @@ mode list ringkas, 10" memakai grid 4–6 kolom.
   "Barcode tidak dikenali: <kode>." + opsi cari manual.
 - **Shortcut manual**: ketik SKU/barcode + Enter di kolom search.
 - Validasi stok dilakukan saat tambah (peringatan/blokir sesuai setting) dan
-  diulang final saat checkout.
+  diulang final saat checkout. Rujuk 13 ST1 untuk stok 0.
 
 ### Keranjang
 
@@ -81,6 +81,12 @@ mode list ringkas, 10" memakai grid 4–6 kolom.
 | Catatan pesanan | Maks 200 karakter |
 | Merge item | Otomatis bila produk, varian, modifier, dan harga identik (dapat dimatikan) |
 | Diskon | Level transaksi (manual), voucher, member (urutan di bawah) |
+
+### Konfirmasi Pesanan (F&B)
+
+Untuk F&B, kitchen ticket di-enqueue saat kasir menekan "Konfirmasi Pesanan"
+(sebelum bayar). Struk pelanggan di-enqueue saat bayar sukses.
+Untuk retail, tidak ada konfirmasi pesanan; struk di-enqueue saat bayar sukses.
 
 ### Sumber Order
 
@@ -100,7 +106,7 @@ untuk non-F&B. Order marketplace masuk sebagai `paid` oleh platform (metode
 
 ### Meja (F&B)
 
-- Wajib untuk `dine_in`; pilihan grid meja dengan status + input nomor manual
+- Wajib untuk `dine_in` (rujuk 13 T3); pilihan grid meja dengan status + input nomor manual
   bila meja tidak terdaftar (`meja.manual = true`, disimpan di `catatan`).
 - **Merge table**: gabungkan ≥ 2 meja ke satu transaksi; semua meja `terisi`;
   saat selesai semua kembali `kosong`.
@@ -147,6 +153,7 @@ Aturan anti-ganda:
 - Diskon di-cap agar base tidak negatif; sisa diskon yang tidak terpakai
   dibuang dan dicatat.
 - Pajak dihitung dari D (+ S), bukan dari A.
+- Kasus total 0 (13 T1), diskon > total (13 D3), voucher (13 D1/D2).
 - Rincian komponen diskon disimpan (JSON `diskon_detail`, lihat catatan
   skema) dan ditampilkan di struk.
 
@@ -208,7 +215,8 @@ Setting `pembulatan.mode`: `none` (default), `up_100`, `down_100`,
 
 ### Snapshot Harga
 
-Saat item ditambahkan: simpan `nama_snapshot`, `sku_snapshot`, `harga_jual`
+Saat item ditambahkan: simpan `nama_snapshot`, `sku_snapshot`,
+`variant_nama_snapshot` (null bila tanpa varian), `harga_jual`
 (setelah modifier), `harga_modal`, dan modifier ke baris item. Perubahan harga
 produk, HPP, atau modifier setelahnya TIDAK mengubah item/transaksi tersebut.
 Edit harga di keranjang hanya oleh manager dan tercatat audit.
@@ -226,7 +234,7 @@ Satu transaksi DB untuk seluruh langkah berikut; gagal satu = rollback semua:
 6. `INSERT stock_movements` bahan baku (BOM) + update saldo.
 7. `UPDATE tables` (terisi/kosong sesuai alur).
 8. `INSERT audit_logs` (bila ada aksi sensitif: diskon > batas, edit harga).
-9. `INSERT print_jobs` (struk + kitchen ticket bila ada).
+9. `INSERT print_jobs` (struk pelanggan; kitchen ticket sudah di-enqueue saat Konfirmasi Pesanan F&B).
 10. Commit. Setelah commit, UI menampilkan struk dan mengosongkan keranjang.
 
 Kegagalan printer TIDAK membatalkan transaksi (print job tetap antre).
