@@ -122,9 +122,186 @@ class SalesReport {
   final List<SalesReportRow> rows;
 }
 
-class _Summary {
-  const _Summary({
+class ProfitRow {
+  const ProfitRow({required this.periode, required this.omzet, required this.hpp});
+
+  final DateTime periode;
+  final int omzet;
+  final int hpp;
+
+  int get laba => omzet - hpp;
+  double get margin => omzet == 0 ? 0 : laba * 100 / omzet;
+}
+
+class ProfitReport {
+  const ProfitReport({
     required this.omzet,
+    required this.hpp,
+    required this.labaKotor,
+    required this.margin,
+    required this.rows,
+  });
+
+  final int omzet;
+  final int hpp;
+  final int labaKotor;
+  final double margin;
+  final List<ProfitRow> rows;
+}
+
+class StockProductRow {
+  const StockProductRow({
+    required this.productId,
+    required this.nama,
+    required this.satuan,
+    required this.stok,
+    required this.hargaModal,
+    required this.isCritical,
+  });
+
+  final String productId;
+  final String nama;
+  final String satuan;
+  final int stok;
+  final int hargaModal;
+  final bool isCritical;
+
+  int get nilaiStok => stok * hargaModal;
+}
+
+class StockMovementRow {
+  const StockMovementRow({
+    required this.tanggal,
+    required this.productNama,
+    required this.tipe,
+    required this.qty,
+    required this.qtySesudah,
+    this.referensi,
+  });
+
+  final DateTime tanggal;
+  final String productNama;
+  final String tipe;
+  final int qty;
+  final int qtySesudah;
+  final String? referensi;
+}
+
+class StockReport {
+  const StockReport({
+    required this.nilaiStokTotal,
+    required this.products,
+    required this.movements,
+  });
+
+  final int nilaiStokTotal;
+  final List<StockProductRow> products;
+  final List<StockMovementRow> movements;
+}
+
+class CashShiftRow {
+  const CashShiftRow({
+    required this.shiftId,
+    required this.kasirNama,
+    required this.dibukaAt,
+    required this.ditutupAt,
+    required this.kasAwal,
+    required this.kasSistem,
+    required this.kasAkhir,
+    required this.selisih,
+    required this.totalTunai,
+    required this.totalNonTunai,
+    required this.isOpen,
+  });
+
+  final String shiftId;
+  final String kasirNama;
+  final DateTime dibukaAt;
+  final DateTime ditutupAt;
+  final int kasAwal;
+  final int kasSistem;
+  final int kasAkhir;
+  final int selisih;
+  final int totalTunai;
+  final int totalNonTunai;
+  final bool isOpen;
+}
+
+class CashReport {
+  const CashReport({required this.shifts, required this.totalSelisih});
+
+  final List<CashShiftRow> shifts;
+  final int totalSelisih;
+}
+
+class CashierStat {
+  const CashierStat({
+    required this.kasirId,
+    required this.nama,
+    required this.transaksi,
+    required this.omzet,
+    required this.totalDiterima,
+    required this.voidCount,
+    required this.refund,
+  });
+
+  final String kasirId;
+  final String nama;
+  final int transaksi;
+  final int omzet;
+  final int totalDiterima;
+  final int voidCount;
+  final int refund;
+}
+
+class PaymentMethodStat {
+  const PaymentMethodStat({
+    required this.metode,
+    required this.transaksi,
+    required this.total,
+    required this.jumlah,
+  });
+
+  final String metode;
+  final int transaksi;
+  final int total;
+  final int jumlah;
+}
+
+class CategoryStat {
+  const CategoryStat({
+    required this.categoryId,
+    required this.nama,
+    required this.qty,
+    required this.omzet,
+    required this.hpp,
+  });
+
+  final String? categoryId;
+  final String nama;
+  final int qty;
+  final int omzet;
+  final int hpp;
+
+  int get laba => omzet - hpp;
+}
+
+class HourStat {
+  const HourStat({
+    required this.jam,
+    required this.transaksi,
+    required this.omzet,
+    required this.item,
+  });
+
+  final int jam;
+  final int transaksi;
+  final int omzet;
+  final int item;
+}
+
+class _Summary {
+  const _Summary({    required this.omzet,
     required this.diterima,
     required this.trx,
     required this.item,
@@ -159,6 +336,7 @@ class _RefundAdjust {
   int hpp = 0;
   final Map<String, int> byDay;
   final Map<String, int> totalByDay = {};
+  final Map<String, int> hppByDay = {};
 }
 
 /// Agregasi laporan. Omzet = subtotal − diskon_transaksi (sesudah diskon,
@@ -390,8 +568,351 @@ class ReportService {
     );
   }
 
-  List<SalesReportRow> _groupRows(List<SalesReportRow> rows, String groupBy) {
-    if (groupBy == 'hari') {
+  Future<ProfitReport> profitReport({
+    required DateTime from,
+    required DateTime to,
+    String? kasirId,
+  }) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final summary = await _summary(start, end, offset, kasirId: kasirId);
+    final daily = await _dailyBase(start, end, offset, kasirId: kasirId);
+    final hppByDay = await _hppByDay(start, end, offset, kasirId: kasirId);
+    final adjust = await _refundAdjustments(start, end, offset, kasirId: kasirId);
+
+    final rows = [
+      for (final row in daily)
+        ProfitRow(
+          periode: DateTime.parse(row.read<String>('hari')),
+          omzet: row.read<int>('omzet') - (adjust.byDay[row.read<String>('hari')] ?? 0),
+          hpp: (hppByDay[row.read<String>('hari')] ?? 0) -
+              (adjust.hppByDay[row.read<String>('hari')] ?? 0),
+        ),
+    ];
+
+    return ProfitReport(
+      omzet: summary.omzet,
+      hpp: summary.hpp,
+      labaKotor: summary.laba,
+      margin: summary.omzet == 0 ? 0 : summary.laba * 100 / summary.omzet,
+      rows: rows,
+    );
+  }
+
+  Future<Map<String, int>> _hppByDay(
+    DateTime start,
+    DateTime end,
+    int offset, {
+    String? kasirId,
+  }) async {
+    final filters = <String>[
+      "t.status IN ('paid', 'partial_refund')",
+      't.deleted_at IS NULL',
+      't.created_at >= ?',
+      't.created_at <= ?',
+    ];
+    final vars = <Variable>[_iso(start), _iso(end)];
+    if (kasirId != null) {
+      filters.add('t.kasir_id = ?');
+      vars.add(Variable.withString(kasirId));
+    }
+    final rows = await _db.customSelect(
+      '''
+      SELECT date(datetime(substr(t.created_at, 1, 19), '$offset hours')) AS hari,
+             COALESCE(SUM(ti.harga_modal * ti.qty), 0) AS v
+      FROM transaction_items ti
+      JOIN transactions t ON t.id = ti.transaction_id
+      WHERE ${filters.join(' AND ')}
+      GROUP BY hari
+      ''',
+      variables: vars,
+    ).get();
+    return {for (final row in rows) row.read<String>('hari'): row.read<int>('v')};
+  }
+
+  Future<StockReport> stockReport({
+    required DateTime from,
+    required DateTime to,
+    String? categoryId,
+  }) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final categoryFilter = categoryId == null ? '' : 'AND p.category_id = ?';
+
+    final productRows = await _db.customSelect(
+      '''
+      SELECT p.id AS id, p.nama AS nama, p.satuan AS satuan, p.harga_modal AS harga_modal,
+             p.stok_minimum AS stok_minimum, COALESCE(SUM(sm.qty), 0) AS stok
+      FROM products p
+      LEFT JOIN stock_movements sm ON sm.product_id = p.id
+      WHERE p.track_stock = 1 AND p.is_active = 1 AND p.deleted_at IS NULL $categoryFilter
+      GROUP BY p.id, p.nama, p.satuan, p.harga_modal, p.stok_minimum
+      ORDER BY p.nama
+      ''',
+      variables: [if (categoryId != null) Variable.withString(categoryId)],
+    ).get();
+
+    final products = [
+      for (final row in productRows)
+        StockProductRow(
+          productId: row.read<String>('id'),
+          nama: row.read<String>('nama'),
+          satuan: row.read<String>('satuan'),
+          stok: row.read<int>('stok'),
+          hargaModal: row.read<int>('harga_modal'),
+          isCritical: row.read<int>('stok') <= row.read<int>('stok_minimum'),
+        ),
+    ];
+
+    final movementRows = await _db.customSelect(
+      '''
+      SELECT sm.created_at AS created_at, p.nama AS nama, sm.tipe AS tipe, sm.qty AS qty,
+             sm.qty_sesudah AS qty_sesudah, sm.referensi_tipe AS referensi_tipe,
+             sm.referensi_id AS referensi_id
+      FROM stock_movements sm
+      JOIN products p ON p.id = sm.product_id
+      WHERE sm.created_at >= ? AND sm.created_at <= ? $categoryFilter
+      ORDER BY sm.created_at DESC
+      ''',
+      variables: [
+        _iso(start),
+        _iso(end),
+        if (categoryId != null) Variable.withString(categoryId),
+      ],
+    ).get();
+
+    return StockReport(
+      nilaiStokTotal: products.fold(0, (sum, product) => sum + product.nilaiStok),
+      products: products,
+      movements: [
+        for (final row in movementRows)
+          StockMovementRow(
+            tanggal: DateTime.parse(row.read<String>('created_at')),
+            productNama: row.read<String>('nama'),
+            tipe: row.read<String>('tipe'),
+            qty: row.read<int>('qty'),
+            qtySesudah: row.read<int>('qty_sesudah'),
+            referensi: row.read<String?>('referensi_tipe') == null
+                ? null
+                : '${row.read<String?>('referensi_tipe')}:${row.read<String?>('referensi_id') ?? ''}',
+          ),
+      ],
+    );
+  }
+
+  Future<CashReport> cashReport({required DateTime from, required DateTime to}) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final rows = await (_db.select(_db.shifts).join([
+      innerJoin(_db.users, _db.users.id.equalsExp(_db.shifts.kasirId)),
+    ])
+          ..where(_db.shifts.dibukaAt.isBiggerOrEqualValue(start.toUtc().toIso8601String()) &
+              _db.shifts.dibukaAt.isSmallerOrEqualValue(end.toUtc().toIso8601String()))
+          ..orderBy([OrderingTerm.desc(_db.shifts.dibukaAt)]))
+        .get();
+
+    final shifts = <CashShiftRow>[];
+    var totalSelisih = 0;
+    for (final row in rows) {
+      final shift = row.readTable(_db.shifts);
+      final user = row.readTable(_db.users);
+
+      final tunai = await _scalar(
+        "SELECT COALESCE(SUM(p.jumlah), 0) AS v FROM payments p JOIN transactions t ON t.id = p.transaction_id WHERE t.shift_id = ? AND p.metode = 'tunai' AND p.status = 'sukses' AND t.status IN ('paid', 'partial_refund')",
+        [Variable.withString(shift.id)],
+      );
+      final nonTunai = await _scalar(
+        "SELECT COALESCE(SUM(p.jumlah), 0) AS v FROM payments p JOIN transactions t ON t.id = p.transaction_id WHERE t.shift_id = ? AND p.metode <> 'tunai' AND p.status = 'sukses' AND t.status IN ('paid', 'partial_refund')",
+        [Variable.withString(shift.id)],
+      );
+      final refund = await _scalar(
+        "SELECT COALESCE(SUM(r.total_refund), 0) AS v FROM refunds r JOIN transactions t ON t.id = r.transaction_id WHERE t.shift_id = ? AND r.metode = 'tunai'",
+        [Variable.withString(shift.id)],
+      );
+      final cashIn = await _scalar(
+        "SELECT COALESCE(SUM(jumlah), 0) AS v FROM cash_movements WHERE shift_id = ? AND tipe = 'masuk'",
+        [Variable.withString(shift.id)],
+      );
+      final cashOut = await _scalar(
+        "SELECT COALESCE(SUM(jumlah), 0) AS v FROM cash_movements WHERE shift_id = ? AND tipe IN ('keluar', 'setor')",
+        [Variable.withString(shift.id)],
+      );
+
+      final kasSistem = shift.kasSistem ?? (shift.kasAwal + tunai - refund + cashIn - cashOut);
+      final kasAkhir = shift.kasAkhir ?? 0;
+      final selisih = shift.selisih ?? (kasAkhir - kasSistem);
+      totalSelisih += selisih;
+
+      shifts.add(
+        CashShiftRow(
+          shiftId: shift.id,
+          kasirNama: user.nama,
+          dibukaAt: DateTime.parse(shift.dibukaAt),
+          ditutupAt: shift.ditutupAt == null ? DateTime.now() : DateTime.parse(shift.ditutupAt!),
+          kasAwal: shift.kasAwal,
+          kasSistem: kasSistem,
+          kasAkhir: kasAkhir,
+          selisih: selisih,
+          totalTunai: tunai,
+          totalNonTunai: nonTunai,
+          isOpen: shift.status == 'open',
+        ),
+      );
+    }
+
+    return CashReport(shifts: shifts, totalSelisih: totalSelisih);
+  }
+
+  Future<int> _scalar(String sql, List<Variable> vars) async {
+    final row = await _db.customSelect(sql, variables: vars).getSingle();
+    return row.read<int>('v');
+  }
+
+  Future<List<CashierStat>> byCashier({required DateTime from, required DateTime to}) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final rows = await _db.customSelect(
+      '''
+      SELECT t.kasir_id AS kasir_id, COALESCE(u.nama, '-') AS nama,
+             SUM(CASE WHEN t.status IN ('paid', 'partial_refund') THEN 1 ELSE 0 END) AS trx,
+             COALESCE(SUM(CASE WHEN t.status IN ('paid', 'partial_refund') THEN t.subtotal - t.diskon_transaksi ELSE 0 END), 0) AS omzet,
+             COALESCE(SUM(CASE WHEN t.status IN ('paid', 'partial_refund') THEN t.total ELSE 0 END), 0) AS diterima,
+             SUM(CASE WHEN t.status = 'void' THEN 1 ELSE 0 END) AS void_n,
+             SUM(CASE WHEN t.status IN ('refund', 'partial_refund') THEN 1 ELSE 0 END) AS refund_n
+      FROM transactions t
+      LEFT JOIN users u ON u.id = t.kasir_id
+      WHERE t.deleted_at IS NULL AND t.created_at >= ? AND t.created_at <= ?
+      GROUP BY t.kasir_id, u.nama
+      ORDER BY omzet DESC
+      ''',
+      variables: [_iso(start), _iso(end)],
+    ).get();
+
+    return [
+      for (final row in rows)
+        CashierStat(
+          kasirId: row.read<String>('kasir_id'),
+          nama: row.read<String>('nama'),
+          transaksi: row.read<int>('trx'),
+          omzet: row.read<int>('omzet'),
+          totalDiterima: row.read<int>('diterima'),
+          voidCount: row.read<int>('void_n'),
+          refund: row.read<int>('refund_n'),
+        ),
+    ];
+  }
+
+  Future<List<PaymentMethodStat>> byPaymentMethod({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final rows = await _db.customSelect(
+      '''
+      SELECT p.metode AS metode, COUNT(DISTINCT p.transaction_id) AS trx,
+             COALESCE(SUM(p.jumlah), 0) AS total, COUNT(*) AS jumlah
+      FROM payments p
+      JOIN transactions t ON t.id = p.transaction_id
+      WHERE t.status IN ('paid', 'partial_refund') AND t.deleted_at IS NULL
+        AND p.status = 'sukses' AND t.created_at >= ? AND t.created_at <= ?
+      GROUP BY p.metode
+      ORDER BY total DESC
+      ''',
+      variables: [_iso(start), _iso(end)],
+    ).get();
+
+    return [
+      for (final row in rows)
+        PaymentMethodStat(
+          metode: row.read<String>('metode'),
+          transaksi: row.read<int>('trx'),
+          total: row.read<int>('total'),
+          jumlah: row.read<int>('jumlah'),
+        ),
+    ];
+  }
+
+  Future<List<CategoryStat>> byCategory({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final rows = await _db.customSelect(
+      '''
+      SELECT p.category_id AS category_id, COALESCE(c.nama, 'Tanpa Kategori') AS nama,
+             COALESCE(SUM(ti.qty - ti.qty_refund), 0) AS qty,
+             COALESCE(SUM(ti.subtotal), 0) AS omzet,
+             COALESCE(SUM(ti.harga_modal * ti.qty), 0) AS hpp
+      FROM transaction_items ti
+      JOIN transactions t ON t.id = ti.transaction_id
+      JOIN products p ON p.id = ti.product_id
+      LEFT JOIN categories c ON c.id = p.category_id
+      WHERE t.status IN ('paid', 'partial_refund') AND t.deleted_at IS NULL
+        AND t.created_at >= ? AND t.created_at <= ?
+      GROUP BY p.category_id, c.nama
+      ORDER BY omzet DESC
+      ''',
+      variables: [_iso(start), _iso(end)],
+    ).get();
+
+    return [
+      for (final row in rows)
+        CategoryStat(
+          categoryId: row.read<String?>('category_id'),
+          nama: row.read<String>('nama'),
+          qty: row.read<int>('qty'),
+          omzet: row.read<int>('omzet'),
+          hpp: row.read<int>('hpp'),
+        ),
+    ];
+  }
+
+  Future<List<HourStat>> byHour({required DateTime from, required DateTime to}) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+
+    final txRows = await _db.customSelect(
+      '''
+      SELECT CAST(strftime('%H', datetime(substr(created_at, 1, 19), '$offset hours')) AS INTEGER) AS jam,
+             COUNT(*) AS trx, COALESCE(SUM(subtotal - diskon_transaksi), 0) AS omzet
+      FROM transactions
+      WHERE status IN ('paid', 'partial_refund') AND deleted_at IS NULL
+        AND created_at >= ? AND created_at <= ?
+      GROUP BY jam
+      ''',
+      variables: [_iso(start), _iso(end)],
+    ).get();
+    final itemRows = await _db.customSelect(
+      '''
+      SELECT CAST(strftime('%H', datetime(substr(t.created_at, 1, 19), '$offset hours')) AS INTEGER) AS jam,
+             COALESCE(SUM(ti.qty - ti.qty_refund), 0) AS item
+      FROM transaction_items ti
+      JOIN transactions t ON t.id = ti.transaction_id
+      WHERE t.status IN ('paid', 'partial_refund') AND t.deleted_at IS NULL
+        AND t.created_at >= ? AND t.created_at <= ?
+      GROUP BY jam
+      ''',
+      variables: [_iso(start), _iso(end)],
+    ).get();
+
+    final trx = {for (final row in txRows) row.read<int>('jam'): row.read<int>('trx')};
+    final omzet = {for (final row in txRows) row.read<int>('jam'): row.read<int>('omzet')};
+    final itemMap = {for (final row in itemRows) row.read<int>('jam'): row.read<int>('item')};
+
+    return [
+      for (var jam = 0; jam < 24; jam++)
+        HourStat(
+          jam: jam,
+          transaksi: trx[jam] ?? 0,
+          omzet: omzet[jam] ?? 0,
+          item: itemMap[jam] ?? 0,
+        ),
+    ];
+  }
+
+  List<SalesReportRow> _groupRows(List<SalesReportRow> rows, String groupBy) {    if (groupBy == 'hari') {
       return rows;
     }
     final map = <String, List<SalesReportRow>>{};
@@ -568,7 +1089,9 @@ class ReportService {
           adjust.omzet += net;
           adjust.byDay[day] = (adjust.byDay[day] ?? 0) + net;
           if (refund.terimaBarang) {
-            adjust.hpp += (map['harga_modal'] as num).toInt() * qty;
+            final hpp = (map['harga_modal'] as num).toInt() * qty;
+            adjust.hpp += hpp;
+            adjust.hppByDay[day] = (adjust.hppByDay[day] ?? 0) + hpp;
           }
         }
       } catch (_) {
