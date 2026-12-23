@@ -17,7 +17,7 @@ dependencies:
 
   # Database lokal (SQLite + SQLCipher)
   drift: ^2.20.1
-  drift_flutter: ^0.2.2
+  drift_flutter: 0.2.2
   sqlcipher_flutter_libs: ^0.6.4
   sqlite3_flutter_libs: ^0.5.24
 

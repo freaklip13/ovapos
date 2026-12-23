@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -11,9 +12,13 @@ import '../../../core/utils/id.dart';
 import 'backup_service.dart';
 
 class RestoreException implements Exception {
-  RestoreException(this.message);
+  RestoreException(this.message, {this.recoveredDb});
 
   final String message;
+
+  /// DB lama yang sudah dibuka kembali setelah rollback (kalau restore sempat
+  /// menutup database). UI harus menukar provider ke instance ini.
+  final AppDatabase? recoveredDb;
 
   @override
   String toString() => message;
@@ -54,11 +59,14 @@ class RestoreService {
     this._db,
     this._backupService, {
     Future<Directory> Function()? documentsDirectory,
-  }) : _documentsDirectory = documentsDirectory ?? getApplicationDocumentsDirectory;
+    AppDatabase Function()? openDatabase,
+  })  : _documentsDirectory = documentsDirectory ?? getApplicationDocumentsDirectory,
+        _openDatabase = openDatabase ?? (() => AppDatabase(driftDatabase(name: 'ovapos')));
 
   final AppDatabase _db;
   final BackupService _backupService;
   final Future<Directory> Function() _documentsDirectory;
+  final AppDatabase Function() _openDatabase;
 
   Future<File> _databaseFile() async {
     final docs = await _documentsDirectory();
@@ -159,7 +167,7 @@ class RestoreService {
     return permission != null;
   }
 
-  Future<void> restore(
+  Future<AppDatabase> restore(
     String backupId, {
     required String approverUserId,
     required bool cartIsEmpty,
@@ -172,7 +180,7 @@ class RestoreService {
     if (file == null) {
       throw RestoreException('File backup tidak ditemukan.');
     }
-    await _restoreFile(
+    return _restoreFile(
       file,
       row: row,
       approverUserId: approverUserId,
@@ -180,15 +188,15 @@ class RestoreService {
     );
   }
 
-  Future<void> restoreFromFile(
+  Future<AppDatabase> restoreFromFile(
     File file, {
     required String approverUserId,
     required bool cartIsEmpty,
-  }) async {
-    await _restoreFile(file, approverUserId: approverUserId, cartIsEmpty: cartIsEmpty);
+  }) {
+    return _restoreFile(file, approverUserId: approverUserId, cartIsEmpty: cartIsEmpty);
   }
 
-  Future<void> _restoreFile(
+  Future<AppDatabase> _restoreFile(
     File backupFile, {
     Backup? row,
     required String approverUserId,
@@ -225,6 +233,7 @@ class RestoreService {
 
     await _db.close();
 
+    AppDatabase? opened;
     try {
       await dbFile.copy(safetyCopy.path);
       if (await wal.exists()) await wal.delete();
@@ -264,11 +273,29 @@ class RestoreService {
       } finally {
         check.dispose();
       }
+
+      opened = _openDatabase();
+      await opened.customSelect('PRAGMA user_version').get();
+      return opened;
     } catch (e) {
+      await opened?.close();
       if (await safetyCopy.exists()) {
+        if (await wal.exists()) await wal.delete();
+        if (await shm.exists()) await shm.delete();
         await safetyCopy.copy(dbFile.path);
       }
-      throw RestoreException('Restore gagal: $e. Data lama dipulihkan.');
+
+      AppDatabase? recovered;
+      try {
+        recovered = _openDatabase();
+        await recovered.customSelect('PRAGMA user_version').get();
+      } catch (_) {
+        recovered = null;
+      }
+      throw RestoreException(
+        'Restore gagal: $e. Data lama dipulihkan.',
+        recoveredDb: recovered,
+      );
     }
   }
 }

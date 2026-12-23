@@ -70,7 +70,12 @@ void main() {
       documentsDirectory: () async => dir,
       now: clock,
     );
-    restoreService = RestoreService(db, backupService, documentsDirectory: () async => dir);
+    restoreService = RestoreService(
+      db,
+      backupService,
+      documentsDirectory: () async => dir,
+      openDatabase: () => AppDatabase(NativeDatabase(dbFile)),
+    );
 
     final backup = await backupService.manualBackup();
     backupId = backup.backup!.id;
@@ -153,11 +158,14 @@ void main() {
     await db.into(db.settings).insertOnConflictUpdate(
           SettingsCompanion.insert(key: 'session.user_id', value: ownerId),
         );
-    await restoreService.restore(backupId, approverUserId: ownerId, cartIsEmpty: true);
+    final reopened = await restoreService.restore(
+      backupId,
+      approverUserId: ownerId,
+      cartIsEmpty: true,
+    );
 
     expect(await File('${dbFile.path}.pre-restore').exists(), isTrue);
 
-    final reopened = AppDatabase(NativeDatabase(dbFile));
     try {
       expect((await reopened.select(reopened.products).get()).length, 1);
       expect((await reopened.select(reopened.transactions).get()).length, 1);

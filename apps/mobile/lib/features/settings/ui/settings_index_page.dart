@@ -38,19 +38,16 @@ class SettingsIndexPage extends StatelessWidget {
             onTap: () => context.push('/vouchers'),
           ),
           ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Backup & Restore'),
+            onTap: () => context.push('/settings/backup'),
+          ),
+          ListTile(
             leading: const Icon(Icons.percent),
             title: const Text('Pajak & Diskon'),
             subtitle: const Text('Tersedia di Sesi 4b'),
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Pengaturan pajak & diskon tersedia di Sesi 4b.')),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.backup_outlined),
-            title: const Text('Backup'),
-            subtitle: const Text('Tersedia di Sesi 5'),
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Backup tersedia di Sesi 5.')),
             ),
           ),
         ],

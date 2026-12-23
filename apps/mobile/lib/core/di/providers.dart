@@ -4,6 +4,9 @@ import '../../core/auth/permission_service.dart';
 import '../../core/db/database.dart';
 import '../../core/utils/image_service.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/backup/data/backup_service.dart';
+import '../../features/backup/data/export_data_service.dart';
+import '../../features/backup/data/restore_service.dart';
 import '../../features/categories/data/category_repository.dart';
 import '../../features/printing/data/ble_printer_transport.dart';
 import '../../features/printing/data/escpos_service.dart';
@@ -24,9 +27,16 @@ import '../../features/transactions/data/void_service.dart';
 import '../../features/transactions/data/refund_service.dart';
 import '../../features/vouchers/data/voucher_repository.dart';
 
-final databaseProvider = Provider<AppDatabase>((ref) {
-  throw UnimplementedError('Override di main.dart');
-});
+class DatabaseNotifier extends Notifier<AppDatabase> {
+  @override
+  AppDatabase build() => throw UnimplementedError('Override di main.dart');
+
+  void replace(AppDatabase newDb) {
+    state = newDb;
+  }
+}
+
+final databaseProvider = NotifierProvider<DatabaseNotifier, AppDatabase>(DatabaseNotifier.new);
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(ref.watch(databaseProvider));
@@ -86,6 +96,18 @@ final reportServiceProvider = Provider<ReportService>((ref) {
 });
 
 final exportServiceProvider = Provider<ExportService>((ref) => ExportService());
+
+final backupServiceProvider = Provider<BackupService>((ref) {
+  return BackupService(ref.watch(databaseProvider), ref.watch(settingsRepositoryProvider));
+});
+
+final restoreServiceProvider = Provider<RestoreService>((ref) {
+  return RestoreService(ref.watch(databaseProvider), ref.watch(backupServiceProvider));
+});
+
+final exportDataServiceProvider = Provider<ExportDataService>((ref) {
+  return ExportDataService(ref.watch(databaseProvider));
+});
 
 final calculationConfigProvider = FutureProvider<CalculationConfig>((ref) async {
   final all = await ref.watch(settingsRepositoryProvider).getAll();

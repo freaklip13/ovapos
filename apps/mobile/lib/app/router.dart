@@ -24,6 +24,7 @@ import '../features/sales/ui/barcode_scanner_page.dart';
 import '../features/sales/ui/payment_page.dart';
 import '../features/sales/ui/receipt_page.dart';
 import '../features/sales/ui/sales_page.dart';
+import '../features/settings/ui/backup_settings_page.dart';
 import '../features/settings/ui/general_settings_page.dart';
 import '../features/settings/ui/payment_settings_page.dart';
 import '../features/settings/ui/printer_settings_page.dart';
@@ -131,6 +132,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, __) => const SettingsIndexPage()),
       GoRoute(path: '/settings/store', builder: (_, __) => const StoreSettingsPage()),
       GoRoute(path: '/settings/general', builder: (_, __) => const GeneralSettingsPage()),
+      GoRoute(path: '/settings/backup', builder: (_, __) => const BackupSettingsPage()),
       GoRoute(path: '/shift', builder: (_, __) => const ShiftListPage()),
       GoRoute(path: '/shift/open', builder: (_, __) => const OpenShiftPage()),
       GoRoute(path: '/shift/close', builder: (_, __) => const CloseShiftPage()),

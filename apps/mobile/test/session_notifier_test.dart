@@ -8,6 +8,7 @@ import 'package:ovapos/features/auth/state/session_notifier.dart';
 import 'package:ovapos/features/settings/data/settings_repository.dart';
 
 import 'helpers/db_helper.dart';
+import 'helpers/test_database_notifier.dart';
 
 void main() {
   late AppDatabase db;
@@ -26,7 +27,7 @@ void main() {
       pin: '123456',
       roleId: roleId,
     );
-    container = ProviderContainer(overrides: [databaseProvider.overrideWithValue(db)]);
+    container = ProviderContainer(overrides: [databaseProvider.overrideWith(() => TestDatabaseNotifier(db))]);
     settings = SettingsRepository(db);
   });
 

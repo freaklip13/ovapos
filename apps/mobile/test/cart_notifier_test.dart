@@ -7,6 +7,7 @@ import 'package:ovapos/features/sales/state/cart_notifier.dart';
 import 'package:ovapos/features/sales/state/cart_state.dart';
 
 import 'helpers/db_helper.dart';
+import 'helpers/test_database_notifier.dart';
 
 void main() {
   late AppDatabase db;
@@ -14,7 +15,7 @@ void main() {
 
   setUp(() async {
     db = createInMemoryDb();
-    container = ProviderContainer(overrides: [databaseProvider.overrideWithValue(db)]);
+    container = ProviderContainer(overrides: [databaseProvider.overrideWith(() => TestDatabaseNotifier(db))]);
   });
 
   tearDown(() async {
