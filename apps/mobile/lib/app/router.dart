@@ -15,6 +15,7 @@ import '../features/sales/ui/payment_page.dart';
 import '../features/sales/ui/receipt_page.dart';
 import '../features/sales/ui/sales_page.dart';
 import '../features/settings/ui/payment_settings_page.dart';
+import '../features/settings/ui/printer_settings_page.dart';
 import '../features/transactions/ui/transaction_detail_page.dart';
 import '../features/transactions/ui/transaction_list_page.dart';
 import '../features/vouchers/ui/voucher_form_page.dart';
@@ -85,6 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => VoucherFormPage(voucherId: state.pathParameters['id']),
       ),
       GoRoute(path: '/settings/payment', builder: (_, __) => const PaymentSettingsPage()),
+      GoRoute(path: '/settings/printer', builder: (_, __) => const PrinterSettingsPage()),
       GoRoute(path: '/categories', builder: (_, __) => const CategoryListPage()),
       GoRoute(path: '/categories/new', builder: (_, __) => const CategoryFormPage()),
       GoRoute(
@@ -119,7 +121,8 @@ String? _requiredPermission(String location) {
   if (location == '/vouchers' ||
       location == '/vouchers/new' ||
       location.startsWith('/vouchers/edit/') ||
-      location == '/settings/payment') {
+      location == '/settings/payment' ||
+      location == '/settings/printer') {
     return 'settings.manage';
   }
   if (location == '/categories' ||

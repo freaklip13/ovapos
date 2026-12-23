@@ -72,6 +72,12 @@ class HomePage extends ConsumerWidget {
                     icon: const Icon(Icons.payments_outlined),
                     label: const Text('Pembayaran'),
                   ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/settings/printer'),
+                    icon: const Icon(Icons.print_outlined),
+                    label: const Text('Printer'),
+                  ),
                 ],
                 const SizedBox(height: 24),
                 TextButton(

@@ -17,4 +17,19 @@ abstract final class SettingsKeys {
   static const paymentBankNomor = 'payment.bank_nomor';
   static const paymentBankPemilik = 'payment.bank_pemilik';
   static const paymentKartuEnabled = 'payment.kartu_enabled';
+  static const printerActiveId = 'printer.active_id';
+  static const printerActiveName = 'printer.active_name';
+  static const printerKitchenId = 'printer.kitchen_id';
+  static const printerKitchenName = 'printer.kitchen_name';
+  static const printerPaperWidth = 'printer.paper_width';
+  static const printerAutoPrintStruk = 'printer.auto_print_struk';
+  static const printerAutoPrintKitchen = 'printer.auto_print_kitchen';
+  static const receiptShowLogo = 'receipt.show_logo';
+  static const receiptShowCustomer = 'receipt.show_customer';
+  static const receiptShowQr = 'receipt.show_qr';
+  static const receiptShowNpwp = 'receipt.show_npwp';
+  static const receiptHeaderText = 'receipt.header_text';
+  static const receiptFooterText = 'receipt.footer_text';
+  static const receiptQrMode = 'receipt.qr_mode';
+  static const paymentCashDrawerAuto = 'payment.cash_drawer_auto';
 }

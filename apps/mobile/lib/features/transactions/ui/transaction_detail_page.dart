@@ -1,8 +1,11 @@
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/di/providers.dart';
+import '../../../core/settings/settings_keys.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../../auth/state/session_notifier.dart';
 
@@ -48,6 +51,57 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
     final dt = DateTime.parse(iso).toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(dt.day)}/${two(dt.month)}/${dt.year} ${two(dt.hour)}:${two(dt.minute)}';
+  }
+
+  Future<void> _reprint({bool kitchen = false}) async {
+    final tx = _tx;
+    if (tx == null) return;
+
+    final settings = await ref.read(settingsRepositoryProvider).getAll();
+    final printerId = settings[SettingsKeys.printerActiveId];
+    if (printerId == null || printerId.isEmpty) {
+      if (!mounted) return;
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Printer belum diatur'),
+          content: const Text('Atur printer terlebih dahulu.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Buka Pengaturan')),
+          ],
+        ),
+      );
+      if (open == true && mounted) {
+        context.push('/settings/printer');
+      }
+      return;
+    }
+
+    final printer = ref.read(printerConnectionProvider);
+    if (!printer.isConnected) {
+      try {
+        await printer.connect(printerId).timeout(const Duration(seconds: 3));
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Printer terputus. Sambungkan di menu Printer.')),
+          );
+        }
+        return;
+      }
+    }
+
+    final paper = settings[SettingsKeys.printerPaperWidth] == '80' ? PaperSize.mm80 : PaperSize.mm58;
+    final service = ref.read(printServiceProvider);
+    final result = kitchen
+        ? await service.printKitchen(tx.id, paper: paper)
+        : await service.printReceipt(tx.id, paper: paper);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.success ? 'Terkirim ke printer.' : 'Cetak gagal: ${result.error ?? '-'}')),
+    );
   }
 
   @override
@@ -97,12 +151,18 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
           _line('Kembalian', tx.kembalian),
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Cetak ulang tersedia di Sesi 3c.')),
-            ),
+            onPressed: () => _reprint(),
             icon: const Icon(Icons.print),
             label: const Text('Cetak Ulang Struk'),
           ),
+          if (tx.tipeOrder != 'retail') ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _reprint(kitchen: true),
+              icon: const Icon(Icons.restaurant),
+              label: const Text('Cetak Ulang Kitchen'),
+            ),
+          ],
           if (canVoid) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(

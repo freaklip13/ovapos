@@ -82,6 +82,26 @@ class PrintService {
     );
   }
 
+  Future<PrintResult> printReceipt(String transactionId, {PaperSize paper = PaperSize.mm58}) async {
+    await _jobs.enqueue(
+      tipe: 'struk',
+      referensiId: transactionId,
+      printerTujuan: 'pelanggan',
+      payload: jsonEncode({'kind': 'struk', 'transaction_id': transactionId}),
+    );
+    return processQueue(paper: paper);
+  }
+
+  Future<PrintResult> printKitchen(String transactionId, {PaperSize paper = PaperSize.mm58}) async {
+    await _jobs.enqueue(
+      tipe: 'kitchen',
+      referensiId: transactionId,
+      printerTujuan: 'dapur',
+      payload: jsonEncode({'kind': 'kitchen', 'transaction_id': transactionId}),
+    );
+    return processQueue(paper: paper);
+  }
+
   Future<List<int>> _renderJob(PrintJob job, PaperSize paper) async {
     final payload = _decodePayload(job.payload);
     final kind = payload['kind'] as String? ?? job.tipe;
@@ -113,6 +133,11 @@ class PrintService {
     final meja = tx.mejaId == null
         ? null
         : (await (_db.select(_db.diningTables)..where((t) => t.id.equals(tx.mejaId!)))
+                .getSingleOrNull())
+            ?.nama;
+    final pelanggan = tx.pelangganId == null
+        ? null
+        : (await (_db.select(_db.customers)..where((t) => t.id.equals(tx.pelangganId!)))
                 .getSingleOrNull())
             ?.nama;
 
@@ -193,7 +218,7 @@ class PrintService {
         total: tx.total,
         dibayar: tx.dibayar,
         kembalian: tx.kembalian,
-        pelanggan: tx.pelangganId,
+        pelanggan: pelanggan,
         footer: settings['receipt.footer_text'],
         showCustomer: settings['receipt.show_customer'] == 'true',
         showQr: false,

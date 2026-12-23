@@ -5,6 +5,11 @@ import '../../core/db/database.dart';
 import '../../core/utils/image_service.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/categories/data/category_repository.dart';
+import '../../features/printing/data/ble_printer_transport.dart';
+import '../../features/printing/data/escpos_service.dart';
+import '../../features/printing/data/print_job_service.dart';
+import '../../features/printing/data/print_service.dart';
+import '../../features/printing/data/printer_transport.dart';
 import '../../features/products/data/product_repository.dart';
 import '../../features/sales/data/checkout_service.dart';
 import '../../features/sales/data/calculation_service.dart';
@@ -70,6 +75,23 @@ final calculationConfigProvider = FutureProvider<CalculationConfig>((ref) async 
 
 final appSettingsProvider = FutureProvider<Map<String, String>>((ref) async {
   return ref.watch(settingsRepositoryProvider).getAll();
+});
+
+final printerConnectionProvider = Provider<PrinterConnection>((ref) {
+  return BlePrinterTransport();
+});
+
+final printJobServiceProvider = Provider<PrintJobService>((ref) {
+  return PrintJobService(ref.watch(databaseProvider));
+});
+
+final printServiceProvider = Provider<PrintService>((ref) {
+  return PrintService(
+    jobs: ref.watch(printJobServiceProvider),
+    escpos: const EscPosService(),
+    transport: ref.watch(printerConnectionProvider),
+    db: ref.watch(databaseProvider),
+  );
 });
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {

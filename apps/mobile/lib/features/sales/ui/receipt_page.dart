@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/di/providers.dart';
+import '../../../core/settings/settings_keys.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../state/cart_notifier.dart';
 
@@ -25,6 +27,9 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
   Map<String, String> _settings = const {};
   String? _kasir;
   bool _loading = true;
+  bool _printing = false;
+  bool _autoPrintDone = false;
+  int _failedJobs = 0;
 
   @override
   void initState() {
@@ -39,6 +44,7 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
     final payments = await repo.paymentsFor(widget.transactionId);
     final settings = await ref.read(settingsRepositoryProvider).getAll();
     final kasir = tx == null ? null : await ref.read(authRepositoryProvider).getById(tx.kasirId);
+    final failed = (await ref.read(printJobServiceProvider).failedForReference(widget.transactionId)).length;
     if (!mounted) return;
     setState(() {
       _tx = tx;
@@ -46,8 +52,111 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
       _payments = payments;
       _settings = settings;
       _kasir = kasir?.nama;
+      _failedJobs = failed;
       _loading = false;
     });
+    if (!_autoPrintDone) {
+      _autoPrintDone = true;
+      await _autoPrintIfEnabled();
+    }
+  }
+
+  PaperSize get _paper =>
+      _settings[SettingsKeys.printerPaperWidth] == '80' ? PaperSize.mm80 : PaperSize.mm58;
+
+  Future<void> _autoPrintIfEnabled() async {
+    final printerId = _settings[SettingsKeys.printerActiveId];
+    if (_settings[SettingsKeys.printerAutoPrintStruk] == 'false' ||
+        printerId == null ||
+        printerId.isEmpty) {
+      return;
+    }
+    await _printReceipt();
+  }
+
+  Future<bool> _ensurePrinterConnected() async {
+    final printer = ref.read(printerConnectionProvider);
+    final printerId = _settings[SettingsKeys.printerActiveId];
+    if (printerId == null || printerId.isEmpty) {
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Printer belum diatur'),
+          content: const Text('Atur printer terlebih dahulu untuk mencetak struk.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Buka Pengaturan')),
+          ],
+        ),
+      );
+      if (open == true && mounted) {
+        context.push('/settings/printer');
+      }
+      return false;
+    }
+    if (printer.isConnected) {
+      return true;
+    }
+
+    try {
+      await printer.connect(printerId).timeout(const Duration(seconds: 3));
+      return printer.isConnected;
+    } catch (_) {
+      if (!mounted) return false;
+      final retry = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Printer terputus'),
+          content: const Text('Coba sambungkan ulang printer?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Coba Connect')),
+          ],
+        ),
+      );
+      if (retry != true) return false;
+      try {
+        await printer.connect(printerId);
+        return printer.isConnected;
+      } catch (_) {
+        return false;
+      }
+    }
+  }
+
+  Future<void> _printReceipt() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      if (!await _ensurePrinterConnected()) {
+        return;
+      }
+      final result = await ref.read(printServiceProvider).processQueue(paper: _paper);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.success ? 'Struk tercetak.' : 'Cetak gagal: ${result.error ?? 'printer error'}'),
+        ),
+      );
+      final failed = (await ref.read(printJobServiceProvider).failedForReference(widget.transactionId)).length;
+      if (mounted) setState(() => _failedJobs = failed);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Cetak gagal: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
+
+  Future<void> _retryFailed() async {
+    await ref.read(printJobServiceProvider).retryFailedForReference(widget.transactionId);
+    await _printReceipt();
+  }
+
+  Future<void> _skipFailed() async {
+    await ref.read(printJobServiceProvider).skipFailedForReference(widget.transactionId);
+    if (mounted) setState(() => _failedJobs = 0);
   }
 
   String _date(String iso) {
@@ -148,12 +257,33 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
               ),
             ),
           ),
+          if (_failedJobs > 0) ...[
+            Card(
+              color: Colors.amber.shade100,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  children: [
+                    Text('$_failedJobs struk gagal dicetak'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(onPressed: _skipFailed, child: const Text('Lewati')),
+                        FilledButton(onPressed: _retryFailed, child: const Text('Coba Lagi')),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Printer akan tersedia di Sesi 3c.')),
-            ),
-            icon: const Icon(Icons.print),
+            onPressed: _printing ? null : _printReceipt,
+            icon: _printing
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.print),
             label: const Text('Cetak Struk'),
           ),
           const SizedBox(height: 8),

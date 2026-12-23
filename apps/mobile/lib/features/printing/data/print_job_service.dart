@@ -100,4 +100,22 @@ class PrintJobService {
           ..limit(limit))
         .get();
   }
+
+  Future<List<PrintJob>> failedForReference(String referenceId) {
+    return (_db.select(_db.printJobs)
+          ..where((t) => t.referensiId.equals(referenceId) & t.status.equals('failed')))
+        .get();
+  }
+
+  Future<void> retryFailedForReference(String referenceId) async {
+    await (_db.update(_db.printJobs)
+          ..where((t) => t.referensiId.equals(referenceId) & t.status.equals('failed')))
+        .write(const PrintJobsCompanion(status: Value('pending'), percobaan: Value(0)));
+  }
+
+  Future<void> skipFailedForReference(String referenceId) async {
+    await (_db.update(_db.printJobs)
+          ..where((t) => t.referensiId.equals(referenceId) & t.status.equals('failed')))
+        .write(const PrintJobsCompanion(status: Value('skipped')));
+  }
 }
