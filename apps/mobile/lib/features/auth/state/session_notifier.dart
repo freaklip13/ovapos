@@ -11,18 +11,40 @@ final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(SessionN
 class SessionNotifier extends Notifier<SessionState> {
   static const String userIdKey = 'session.user_id';
   static const String lastActivityKey = 'session.last_activity';
+  static const String failedKey = 'auth.failed_count';
+  static const String lockKey = 'auth.lock_until';
 
   @override
   SessionState build() => const SessionState();
 
   Future<bool> login(String username, String pin) async {
     state = state.copyWith(isLoading: true);
-    final user = await ref.read(authRepositoryProvider).authenticate(username, pin);
-    if (user == null) {
+    final settings = ref.read(settingsRepositoryProvider);
+
+    final lockUntil = DateTime.tryParse(await settings.get(lockKey) ?? '');
+    if (lockUntil != null && DateTime.now().isBefore(lockUntil)) {
       state = state.copyWith(isLoading: false, clearUser: true);
       return false;
     }
 
+    final user = await ref.read(authRepositoryProvider).authenticate(username, pin);
+    if (user == null) {
+      final failures = (int.tryParse(await settings.get(failedKey) ?? '') ?? 0) + 1;
+      if (failures >= 5) {
+        await settings.set(
+          lockKey,
+          DateTime.now().add(const Duration(minutes: 1)).toUtc().toIso8601String(),
+        );
+        await settings.set(failedKey, '0');
+      } else {
+        await settings.set(failedKey, '$failures');
+      }
+      state = state.copyWith(isLoading: false, clearUser: true);
+      return false;
+    }
+
+    await settings.remove(lockKey);
+    await settings.remove(failedKey);
     await ref.read(authRepositoryProvider).updateLastLogin(user.id);
     final now = DateTime.now();
     await ref.read(settingsRepositoryProvider).set(userIdKey, user.id);

@@ -138,6 +138,10 @@ class HomePage extends ConsumerWidget {
                 ],
                 const SizedBox(height: 24),
                 TextButton(
+                  onPressed: () => context.push('/settings/change-pin'),
+                  child: const Text('Ubah PIN'),
+                ),
+                TextButton(
                   onPressed: () async {
                     await ref.read(sessionProvider.notifier).logout();
                     if (context.mounted) {

@@ -4,6 +4,7 @@ import '../../core/auth/permission_service.dart';
 import '../../core/db/database.dart';
 import '../../core/utils/image_service.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/auth/data/pin_service.dart';
 import '../../features/backup/data/backup_service.dart';
 import '../../features/backup/data/export_data_service.dart';
 import '../../features/backup/data/restore_service.dart';
@@ -40,6 +41,10 @@ final databaseProvider = NotifierProvider<DatabaseNotifier, AppDatabase>(Databas
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(ref.watch(databaseProvider));
+});
+
+final pinServiceProvider = Provider<PinService>((ref) {
+  return PinService(ref.watch(databaseProvider), ref.watch(authRepositoryProvider));
 });
 
 final permissionServiceProvider = Provider<PermissionService>((ref) {

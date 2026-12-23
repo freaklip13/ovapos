@@ -24,6 +24,14 @@ class AuthRepository {
     return (_db.select(_db.users)..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
+  Future<bool> verifyPin(String userId, String pin) async {
+    final user = await getById(userId);
+    if (user == null) {
+      return false;
+    }
+    return BCrypt.checkpw(pin, user.pinHash);
+  }
+
   Future<void> updateLastLogin(String userId) async {
     final now = DateTime.now().toUtc().toIso8601String();
     await (_db.update(_db.users)..where((t) => t.id.equals(userId))).write(

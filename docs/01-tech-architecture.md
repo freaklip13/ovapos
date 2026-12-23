@@ -34,6 +34,11 @@ GrabFood / ShopeeFood), dan admin web dashboard.
 Target: Android 8.0 (min SDK 26) → Android 14 (target SDK 34). Orientasi
 landscape default, portrait didukung. Layar 7"–10", optimal 1280×800.
 
+> **Catatan MVP (Sesi 6.5):** SQLCipher ditunda ke M2. MVP memakai SQLite
+> unencrypted; PIN kasir/manager di-hash bcrypt (tidak plaintext). Backup
+> adalah salinan file DB unencrypted dan tidak boleh dibagikan ke pihak
+> tidak terpercaya.
+
 ### Backend (`services/api/`)
 
 | Komponen | Pilihan | Versi |

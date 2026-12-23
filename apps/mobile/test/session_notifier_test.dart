@@ -90,4 +90,13 @@ void main() {
     notifier.markActivity();
     expect(container.read(sessionProvider).lastActivity!.isAfter(before!), isTrue);
   });
+
+  test('5 kali PIN salah mengunci login sementara', () async {
+    final notifier = container.read(sessionProvider.notifier);
+    for (var i = 0; i < 5; i++) {
+      await notifier.login('owner', '000000');
+    }
+
+    expect(await notifier.login('owner', '123456'), isFalse);
+  });
 }

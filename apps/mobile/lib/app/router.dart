@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/state/session_notifier.dart';
 import '../features/auth/ui/login_page.dart';
+import '../features/auth/ui/change_pin_page.dart';
 import '../features/auth/ui/setup_owner_page.dart';
 import '../features/categories/ui/category_form_page.dart';
 import '../features/categories/ui/category_list_page.dart';
@@ -76,6 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/setup', builder: (_, __) => const SetupOwnerPage()),
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+      GoRoute(path: '/settings/change-pin', builder: (_, __) => const ChangePinPage()),
       GoRoute(path: '/products', builder: (_, __) => const ProductListPage()),
       GoRoute(path: '/products/new', builder: (_, __) => const ProductFormPage()),
       GoRoute(
@@ -148,6 +150,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 String? _requiredPermission(String location) {
+  if (location == '/settings/change-pin') {
+    return null;
+  }
   if (location == '/products') {
     return 'product.view';
   }

@@ -8,6 +8,11 @@ untuk audit/migrasi, serta aturan keamanan dan audit yang mengikat.
 
 ## Ruang Lingkup
 
+> **Catatan MVP (Sesi 6.5):** SQLCipher ditunda ke M2. Pada MVP, backup adalah
+> salinan SQLite unencrypted; aturan enkripsi/password di dokumen ini berlaku
+> setelah enkripsi DB diimplementasikan di M2. PIN pengguna tetap di-hash
+> bcrypt.
+
 - Dibahas: backup lokal otomatis/manual, format file & manifest, Drive,
   endpoint backend, restore, export XLSX, keamanan, audit, edge case.
 - Tidak dibahas: enkripsi detail SQLCipher (02/01), auth (03), deploy backend
@@ -40,8 +45,8 @@ untuk audit/migrasi, serta aturan keamanan dan audit yang mengikat.
   `...db.enc.json`.
 - Prefix `auto` dan `backup` membedakan sumber backup untuk audit dan cleanup
   retensi (retensi 7 file hanya untuk auto; manual tidak dihapus otomatis).
-- **Format**: file SQLite terenkripsi SQLCipher (kunci dari secure storage
-  perangkat) + manifest JSON. Manifest dan status setiap backup dicatat di
+- **Format**: file SQLite (unencrypted di MVP; SQLCipher dengan kunci dari
+  secure storage perangkat di M2) + manifest JSON. Manifest dan status setiap backup dicatat di
   tabel `backups` (02): path, ukuran_bytes, schema_version, checksum, jenis,
   status, created_at.
 - Setelah backup otomatis sukses, file di luar retensi dihapus dan kejadian
