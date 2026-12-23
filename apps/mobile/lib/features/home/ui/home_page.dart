@@ -13,6 +13,8 @@ class HomePage extends ConsumerWidget {
     final permissions = ref.watch(sessionProvider.select((s) => s.permissions));
     final canProducts = permissions.contains('product.view');
     final canCategories = permissions.contains('category.manage');
+    final canTransactions =
+        permissions.contains('transaction.view.own') || permissions.contains('transaction.view.all');
 
     return Scaffold(
       appBar: AppBar(title: const Text('OvaPOS')),
@@ -28,12 +30,18 @@ class HomePage extends ConsumerWidget {
                 Text('Home - ${user?.nama ?? ''}', style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 24),
                 FilledButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Layar penjualan tersedia di Sesi 3.')),
-                  ),
+                  onPressed: () => context.push('/sales'),
                   icon: const Icon(Icons.point_of_sale),
                   label: const Text('Penjualan'),
                 ),
+                if (canTransactions) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/transactions'),
+                    icon: const Icon(Icons.receipt_long),
+                    label: const Text('Transaksi'),
+                  ),
+                ],
                 if (canProducts) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(

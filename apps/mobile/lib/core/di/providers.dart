@@ -6,7 +6,10 @@ import '../../core/utils/image_service.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/categories/data/category_repository.dart';
 import '../../features/products/data/product_repository.dart';
+import '../../features/sales/data/checkout_service.dart';
+import '../../features/sales/data/table_repository.dart';
 import '../../features/settings/data/settings_repository.dart';
+import '../../features/transactions/data/transaction_number.dart';
 import '../../features/transactions/data/transaction_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -34,6 +37,21 @@ final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
 });
 
 final imageServiceProvider = Provider<ImageService>((ref) => ImageService());
+
+final transactionNumberServiceProvider = Provider<TransactionNumberService>((ref) {
+  return const TransactionNumberService();
+});
+
+final checkoutServiceProvider = Provider<CheckoutService>((ref) {
+  return CheckoutService(
+    ref.watch(databaseProvider),
+    ref.watch(transactionNumberServiceProvider),
+  );
+});
+
+final tableRepositoryProvider = Provider<TableRepository>((ref) {
+  return TableRepository(ref.watch(databaseProvider));
+});
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   return TransactionRepository(ref.watch(databaseProvider));

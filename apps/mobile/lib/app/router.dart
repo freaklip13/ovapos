@@ -10,6 +10,11 @@ import '../features/home/ui/home_page.dart';
 import '../features/products/ui/product_detail_page.dart';
 import '../features/products/ui/product_form_page.dart';
 import '../features/products/ui/product_list_page.dart';
+import '../features/sales/ui/payment_page.dart';
+import '../features/sales/ui/receipt_page.dart';
+import '../features/sales/ui/sales_page.dart';
+import '../features/transactions/ui/transaction_detail_page.dart';
+import '../features/transactions/ui/transaction_list_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final user = ref.watch(sessionProvider.select((s) => s.user));
@@ -57,6 +62,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/products/detail/:id',
         builder: (_, state) => ProductDetailPage(productId: state.pathParameters['id']!),
       ),
+      GoRoute(path: '/sales', builder: (_, __) => const SalesPage()),
+      GoRoute(path: '/sales/payment', builder: (_, __) => const PaymentPage()),
+      GoRoute(
+        path: '/sales/receipt/:id',
+        builder: (_, state) => ReceiptPage(transactionId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/transactions', builder: (_, __) => const TransactionListPage()),
+      GoRoute(
+        path: '/transactions/detail/:id',
+        builder: (_, state) => TransactionDetailPage(transactionId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/categories', builder: (_, __) => const CategoryListPage()),
       GoRoute(path: '/categories/new', builder: (_, __) => const CategoryFormPage()),
       GoRoute(
@@ -79,6 +95,14 @@ String? _requiredPermission(String location) {
   }
   if (location.startsWith('/products/detail/')) {
     return 'product.view';
+  }
+  if (location == '/sales' || location == '/sales/payment') {
+    return 'transaction.create';
+  }
+  if (location.startsWith('/sales/receipt/') ||
+      location == '/transactions' ||
+      location.startsWith('/transactions/detail/')) {
+    return 'transaction.view.own';
   }
   if (location == '/categories' ||
       location == '/categories/new' ||

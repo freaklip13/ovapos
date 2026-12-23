@@ -37,4 +37,12 @@ class TransactionRepository {
   Future<void> saveHeader(TransactionsCompanion tx) async {
     await _db.into(_db.transactions).insert(tx);
   }
+
+  Future<List<TransactionItem>> itemsFor(String transactionId) {
+    return (_db.select(_db.transactionItems)..where((t) => t.transactionId.equals(transactionId))).get();
+  }
+
+  Future<List<Payment>> paymentsFor(String transactionId) {
+    return (_db.select(_db.payments)..where((t) => t.transactionId.equals(transactionId))).get();
+  }
 }
