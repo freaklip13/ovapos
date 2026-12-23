@@ -9,7 +9,7 @@ class PermissionService {
   final AppDatabase _db;
   final Map<String, Set<String>> _cache = {};
 
-  Future<Set<String>> _codesForRole(String roleName) async {
+  Future<Set<String>> codesForRole(String roleName) async {
     final cached = _cache[roleName];
     if (cached != null) {
       return cached;
@@ -25,7 +25,7 @@ class PermissionService {
   }
 
   Future<bool> hasPermission(String roleName, String code) async {
-    return (await _codesForRole(roleName)).contains(code);
+    return (await codesForRole(roleName)).contains(code);
   }
 
   Future<bool> hasPermissionForUser(User user, String code) async {

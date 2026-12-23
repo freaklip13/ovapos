@@ -14,6 +14,7 @@ class ProductRepository {
     bool activeOnly = true,
     String? search,
     String? categoryId,
+    bool noCategory = false,
   }) {
     final query = _db.select(_db.products);
     if (activeOnly) {
@@ -24,7 +25,9 @@ class ProductRepository {
       final pattern = '%$keyword%';
       query.where((t) => t.nama.like(pattern) | t.sku.like(pattern) | t.barcode.like(pattern));
     }
-    if (categoryId != null) {
+    if (noCategory) {
+      query.where((t) => t.categoryId.isNull());
+    } else if (categoryId != null) {
       query.where((t) => t.categoryId.equals(categoryId));
     }
     query.orderBy([(t) => OrderingTerm.asc(t.nama)]);
@@ -62,5 +65,17 @@ class ProductRepository {
     await (_db.update(_db.products)..where((t) => t.id.equals(id))).write(
       ProductsCompanion(deletedAt: const Value(null), updatedAt: Value(now)),
     );
+  }
+
+  /// Saldo stok per produk dari stock_movements (append-only, 02).
+  Future<Map<String, int>> stockByProduct() async {
+    final sum = _db.stockMovements.qty.sum();
+    final query = _db.selectOnly(_db.stockMovements)
+      ..addColumns([_db.stockMovements.productId, sum])
+      ..groupBy([_db.stockMovements.productId]);
+    final rows = await query.get();
+    return {
+      for (final row in rows) row.read(_db.stockMovements.productId)!: row.read(sum) ?? 0,
+    };
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/database.dart';
 import '../../../core/di/providers.dart';
 import 'session_state.dart';
 
@@ -26,8 +27,16 @@ class SessionNotifier extends Notifier<SessionState> {
     final now = DateTime.now();
     await ref.read(settingsRepositoryProvider).set(userIdKey, user.id);
     await ref.read(settingsRepositoryProvider).set(lastActivityKey, now.toUtc().toIso8601String());
-    state = SessionState(user: user, lastActivity: now);
+    state = SessionState(user: user, lastActivity: now, permissions: await _permissionsFor(user));
     return true;
+  }
+
+  Future<Set<String>> _permissionsFor(User user) async {
+    final roleName = await ref.read(authRepositoryProvider).roleNameById(user.roleId);
+    if (roleName == null) {
+      return const {};
+    }
+    return ref.read(permissionServiceProvider).codesForRole(roleName);
   }
 
   Future<void> logout() async {
@@ -70,7 +79,11 @@ class SessionNotifier extends Notifier<SessionState> {
       return false;
     }
 
-    state = SessionState(user: user, lastActivity: lastActivity);
+    state = SessionState(
+      user: user,
+      lastActivity: lastActivity,
+      permissions: await _permissionsFor(user),
+    );
     return true;
   }
 

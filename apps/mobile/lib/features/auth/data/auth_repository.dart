@@ -84,6 +84,11 @@ class AuthRepository {
     return role?.id;
   }
 
+  Future<String?> roleNameById(String roleId) async {
+    final role = await (_db.select(_db.roles)..where((t) => t.id.equals(roleId))).getSingleOrNull();
+    return role?.nama;
+  }
+
   Future<bool> hasAnyUser() async {
     final users = await _db.select(_db.users).get();
     return users.isNotEmpty;

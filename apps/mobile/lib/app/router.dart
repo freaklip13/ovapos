@@ -4,10 +4,14 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/state/session_notifier.dart';
 import '../features/auth/ui/login_page.dart';
 import '../features/auth/ui/setup_owner_page.dart';
+import '../features/categories/ui/category_form_page.dart';
+import '../features/categories/ui/category_list_page.dart';
 import '../features/home/ui/home_page.dart';
+import '../features/products/ui/product_list_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final user = ref.watch(sessionProvider.select((s) => s.user));
+  final permissions = ref.watch(sessionProvider.select((s) => s.permissions));
   final hasOwner = ref.watch(hasOwnerProvider);
 
   return GoRouter(
@@ -29,12 +33,37 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isAuthenticated && location == '/login') {
         return '/home';
       }
+      if (isAuthenticated) {
+        final required = _requiredPermission(location);
+        if (required != null && !permissions.contains(required)) {
+          return '/home';
+        }
+      }
       return null;
     },
     routes: [
       GoRoute(path: '/setup', builder: (_, __) => const SetupOwnerPage()),
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+      GoRoute(path: '/products', builder: (_, __) => const ProductListPage()),
+      GoRoute(path: '/categories', builder: (_, __) => const CategoryListPage()),
+      GoRoute(path: '/categories/new', builder: (_, __) => const CategoryFormPage()),
+      GoRoute(
+        path: '/categories/edit/:id',
+        builder: (_, state) => CategoryFormPage(categoryId: state.pathParameters['id']),
+      ),
     ],
   );
 });
+
+String? _requiredPermission(String location) {
+  if (location == '/products') {
+    return 'product.view';
+  }
+  if (location == '/categories' ||
+      location == '/categories/new' ||
+      location.startsWith('/categories/edit/')) {
+    return 'category.manage';
+  }
+  return null;
+}
