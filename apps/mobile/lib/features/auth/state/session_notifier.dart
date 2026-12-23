@@ -27,16 +27,22 @@ class SessionNotifier extends Notifier<SessionState> {
     final now = DateTime.now();
     await ref.read(settingsRepositoryProvider).set(userIdKey, user.id);
     await ref.read(settingsRepositoryProvider).set(lastActivityKey, now.toUtc().toIso8601String());
-    state = SessionState(user: user, lastActivity: now, permissions: await _permissionsFor(user));
+    final access = await _accessFor(user);
+    state = SessionState(
+      user: user,
+      lastActivity: now,
+      permissions: access.permissions,
+      roleName: access.roleName,
+    );
     return true;
   }
 
-  Future<Set<String>> _permissionsFor(User user) async {
+  Future<({String? roleName, Set<String> permissions})> _accessFor(User user) async {
     final roleName = await ref.read(authRepositoryProvider).roleNameById(user.roleId);
-    if (roleName == null) {
-      return const {};
-    }
-    return ref.read(permissionServiceProvider).codesForRole(roleName);
+    final permissions = roleName == null
+        ? <String>{}
+        : await ref.read(permissionServiceProvider).codesForRole(roleName);
+    return (roleName: roleName, permissions: permissions);
   }
 
   Future<void> logout() async {
@@ -79,10 +85,12 @@ class SessionNotifier extends Notifier<SessionState> {
       return false;
     }
 
+    final access = await _accessFor(user);
     state = SessionState(
       user: user,
       lastActivity: lastActivity,
-      permissions: await _permissionsFor(user),
+      permissions: access.permissions,
+      roleName: access.roleName,
     );
     return true;
   }

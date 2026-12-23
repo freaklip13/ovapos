@@ -93,4 +93,61 @@ void main() {
     expect((await repo.list()).length, 2);
     expect((await repo.list(activeOnly: false)).length, 3);
   });
+
+  test('isSkuTaken case-insensitive dan excludeId', () async {
+    expect(await repo.isSkuTaken('ks-1'), isTrue);
+    expect(await repo.isSkuTaken('KS-1'), isTrue);
+    expect(await repo.isSkuTaken('KS-1', excludeId: 'p1'), isFalse);
+    expect(await repo.isSkuTaken('TIDAK-ADA'), isFalse);
+  });
+
+  test('isBarcodeTaken null/empty false, duplikat true', () async {
+    expect(await repo.isBarcodeTaken(null), isFalse);
+    expect(await repo.isBarcodeTaken(''), isFalse);
+    expect(await repo.isBarcodeTaken('bar1'), isTrue);
+    expect(await repo.isBarcodeTaken('BAR1', excludeId: 'p1'), isFalse);
+  });
+
+  test('recordInitialStock membuat mutasi dan currentStock menjumlahkannya', () async {
+    await repo.recordInitialStock('p1', 12);
+    await repo.recordInitialStock('p1', 0);
+
+    expect(await repo.currentStock('p1'), 12);
+    final rows = await (db.select(db.stockMovements)..where((t) => t.productId.equals('p1'))).get();
+    expect(rows.length, 1);
+    expect(rows.single.referensiTipe, 'product_initial');
+  });
+
+  test('hasTransactions mendeteksi produk yang pernah terjual', () async {
+    expect(await repo.hasTransactions('p1'), isFalse);
+
+    await db.into(db.roles).insert(RolesCompanion.insert(nama: 'kasir'));
+    final role = await db.select(db.roles).getSingle();
+    await db.into(db.users).insert(
+          UsersCompanion.insert(
+            id: const Value('u1'),
+            nama: 'Budi',
+            username: 'budi',
+            pinHash: 'hash',
+            roleId: role.id,
+          ),
+        );
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(nomor: 'TRX-1', kasirId: 'u1'),
+        );
+    final tx = await db.select(db.transactions).getSingle();
+    await db.into(db.transactionItems).insert(
+          TransactionItemsCompanion.insert(
+            transactionId: tx.id,
+            productId: 'p1',
+            namaSnapshot: 'Kopi Susu',
+            hargaJual: 18000,
+            hargaModal: 7000,
+            subtotal: 18000,
+          ),
+        );
+
+    expect(await repo.hasTransactions('p1'), isTrue);
+    expect(await repo.hasTransactions('p2'), isFalse);
+  });
 }

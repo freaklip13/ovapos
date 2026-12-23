@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/permission_service.dart';
 import '../../core/db/database.dart';
+import '../../core/utils/image_service.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/categories/data/category_repository.dart';
 import '../../features/products/data/product_repository.dart';
@@ -31,6 +32,8 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) {
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
   return CategoryRepository(ref.watch(databaseProvider));
 });
+
+final imageServiceProvider = Provider<ImageService>((ref) => ImageService());
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   return TransactionRepository(ref.watch(databaseProvider));

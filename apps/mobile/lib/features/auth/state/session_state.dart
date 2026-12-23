@@ -6,12 +6,14 @@ class SessionState {
     this.lastActivity,
     this.isLoading = false,
     this.permissions = const {},
+    this.roleName,
   });
 
   final User? user;
   final DateTime? lastActivity;
   final bool isLoading;
   final Set<String> permissions;
+  final String? roleName;
 
   bool get isAuthenticated => user != null;
 
@@ -20,6 +22,7 @@ class SessionState {
     DateTime? lastActivity,
     bool? isLoading,
     Set<String>? permissions,
+    String? roleName,
     bool clearUser = false,
   }) {
     return SessionState(
@@ -27,6 +30,7 @@ class SessionState {
       lastActivity: lastActivity ?? this.lastActivity,
       isLoading: isLoading ?? this.isLoading,
       permissions: clearUser ? const {} : (permissions ?? this.permissions),
+      roleName: clearUser ? null : (roleName ?? this.roleName),
     );
   }
 }

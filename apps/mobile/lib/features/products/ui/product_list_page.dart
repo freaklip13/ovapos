@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../../auth/state/session_notifier.dart';
+import 'widgets/product_image.dart';
 
 class ProductListPage extends ConsumerStatefulWidget {
   const ProductListPage({super.key});
@@ -78,6 +79,53 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
     });
   }
 
+  Future<void> _open(String location) async {
+    final changed = await context.push<bool>(location);
+    if (changed == true) {
+      await _load();
+    }
+  }
+
+  Future<void> _delete(Product product) async {
+    final repo = ref.read(productRepositoryProvider);
+    if (await repo.hasTransactions(product.id)) {
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Produk pernah terjual'),
+          content: const Text('Hanya bisa dinonaktifkan. Nonaktifkan produk?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Nonaktifkan')),
+          ],
+        ),
+      );
+      if (ok == true) {
+        await repo.setActive(product.id, false);
+        await _load();
+      }
+      return;
+    }
+
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Hapus produk ${product.nama}?'),
+        content: const Text('Produk akan di-soft delete.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await repo.softDelete(product.id);
+      await _load();
+    }
+  }
+
   Future<void> _toggleView() async {
     setState(() => _grid = !_grid);
     await ref.read(settingsRepositoryProvider).set('ui.product_view', _grid ? 'grid' : 'list');
@@ -104,7 +152,7 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
             IconButton(
               tooltip: 'Tambah produk',
               icon: const Icon(Icons.add),
-              onPressed: () => _placeholder('Form produk tersedia di Sesi 2b-ii.'),
+              onPressed: () => _open('/products/new'),
             ),
         ],
       ),
@@ -198,10 +246,15 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                                     category: categoriesById[product.categoryId],
                                     canEdit: canEdit,
                                     canDelete: canDelete,
-                                    image: _image(product, double.infinity),
-                                    onTap: () => _placeholder('Detail produk akan tersedia di Sesi 2b-ii.'),
-                                    onEdit: () => _placeholder('Edit produk tersedia di Sesi 2b-ii.'),
-                                    onDelete: () => _placeholder('Hapus produk tersedia di Sesi 2b-ii.'),
+                                    image: ProductImage(
+                                      path: product.gambarPath,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      iconSize: 48,
+                                    ),
+                                    onTap: () => _open('/products/detail/${product.id}'),
+                                    onEdit: () => _open('/products/edit/${product.id}'),
+                                    onDelete: () => _delete(product),
                                   );
                                 },
                               )
@@ -215,7 +268,7 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                                     leading: SizedBox(
                                       width: 48,
                                       height: 48,
-                                      child: _image(product, 48),
+                                      child: ProductImage(path: product.gambarPath, width: 48, height: 48),
                                     ),
                                     title: Text(
                                       product.nama,
@@ -231,9 +284,9 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                                         ? PopupMenuButton<String>(
                                             onSelected: (value) {
                                               if (value == 'edit') {
-                                                _placeholder('Edit produk tersedia di Sesi 2b-ii.');
+                                                _open('/products/edit/${product.id}');
                                               } else {
-                                                _placeholder('Hapus produk tersedia di Sesi 2b-ii.');
+                                                _delete(product);
                                               }
                                             },
                                             itemBuilder: (_) => [
@@ -244,7 +297,7 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                                             ],
                                           )
                                         : null,
-                                    onTap: () => _placeholder('Detail produk akan tersedia di Sesi 2b-ii.'),
+                                    onTap: () => _open('/products/detail/${product.id}'),
                                   );
                                 },
                               ),
@@ -253,24 +306,6 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
         ],
       ),
     );
-  }
-
-  Widget _image(Product product, double size) {
-    final path = product.gambarPath;
-    if (path == null || path.isEmpty) {
-      return Icon(Icons.inventory_2_outlined, size: size.isFinite ? size * 0.6 : 40);
-    }
-    return Image.file(
-      File(path),
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
-    );
-  }
-
-  void _placeholder(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

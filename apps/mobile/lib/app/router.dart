@@ -7,6 +7,8 @@ import '../features/auth/ui/setup_owner_page.dart';
 import '../features/categories/ui/category_form_page.dart';
 import '../features/categories/ui/category_list_page.dart';
 import '../features/home/ui/home_page.dart';
+import '../features/products/ui/product_detail_page.dart';
+import '../features/products/ui/product_form_page.dart';
 import '../features/products/ui/product_list_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -46,6 +48,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/home', builder: (_, __) => const HomePage()),
       GoRoute(path: '/products', builder: (_, __) => const ProductListPage()),
+      GoRoute(path: '/products/new', builder: (_, __) => const ProductFormPage()),
+      GoRoute(
+        path: '/products/edit/:id',
+        builder: (_, state) => ProductFormPage(productId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/products/detail/:id',
+        builder: (_, state) => ProductDetailPage(productId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/categories', builder: (_, __) => const CategoryListPage()),
       GoRoute(path: '/categories/new', builder: (_, __) => const CategoryFormPage()),
       GoRoute(
@@ -58,6 +69,15 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 String? _requiredPermission(String location) {
   if (location == '/products') {
+    return 'product.view';
+  }
+  if (location == '/products/new') {
+    return 'product.create';
+  }
+  if (location.startsWith('/products/edit/')) {
+    return 'product.edit';
+  }
+  if (location.startsWith('/products/detail/')) {
     return 'product.view';
   }
   if (location == '/categories' ||
