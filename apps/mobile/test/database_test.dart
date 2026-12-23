@@ -11,7 +11,6 @@ void main() {
           SettingsCompanion.insert(
             key: 'store.nama',
             value: '"OvaPOS"',
-            updatedAt: DateTime.utc(2026, 12, 23).toIso8601String(),
           ),
         );
 
