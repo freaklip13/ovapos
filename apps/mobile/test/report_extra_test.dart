@@ -58,6 +58,7 @@ void main() {
             qty: 10,
             qtySebelum: 0,
             qtySesudah: 10,
+            createdAt: Value(DateTime.utc(2026, 12, 23, 2).toIso8601String()),
           ),
         );
     await db.into(db.stockMovements).insert(
@@ -67,6 +68,7 @@ void main() {
             qty: 5,
             qtySebelum: 0,
             qtySesudah: 5,
+            createdAt: Value(DateTime.utc(2026, 12, 23, 2).toIso8601String()),
           ),
         );
 
