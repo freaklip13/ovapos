@@ -31,4 +31,11 @@ void main() {
     expect(all, containsPair('b', '2'));
     expect(all['k'], 'v2');
   });
+
+  test('remove menghapus key dari DB dan cache', () async {
+    await repo.set('hapus', 'x');
+    await repo.remove('hapus');
+    expect(await repo.get('hapus'), isNull);
+    expect((await repo.getAll()).containsKey('hapus'), isFalse);
+  });
 }

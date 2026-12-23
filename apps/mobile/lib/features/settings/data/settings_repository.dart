@@ -37,4 +37,9 @@ class SettingsRepository {
     final rows = await _db.select(_db.settings).get();
     return {for (final row in rows) row.key: row.value};
   }
+
+  Future<void> remove(String key) async {
+    await (_db.delete(_db.settings)..where((t) => t.key.equals(key))).go();
+    _cache.remove(key);
+  }
 }

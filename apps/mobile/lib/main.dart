@@ -4,31 +4,54 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'core/auth/idle_watcher.dart';
 import 'core/db/database.dart';
+import 'core/db/seed.dart';
 import 'core/di/providers.dart';
+import 'features/auth/state/session_notifier.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // TODO(Sesi 2): ganti ke SQLCipher dengan passphrase dari secure storage.
+  // TODO(Sesi 6.5): ganti ke SQLCipher dengan passphrase dari secure storage.
   final appDatabase = AppDatabase(driftDatabase(name: 'ovapos'));
+  await seedInitialData(appDatabase);
+  final hasOwner = (await appDatabase.select(appDatabase.users).get()).isNotEmpty;
 
   runApp(
     ProviderScope(
-      overrides: [databaseProvider.overrideWithValue(appDatabase)],
+      overrides: [
+        databaseProvider.overrideWithValue(appDatabase),
+        hasOwnerProvider.overrideWith((ref) => hasOwner),
+      ],
       child: const OvaPosApp(),
     ),
   );
 }
 
-class OvaPosApp extends StatelessWidget {
+class OvaPosApp extends ConsumerStatefulWidget {
   const OvaPosApp({super.key});
 
   @override
+  ConsumerState<OvaPosApp> createState() => _OvaPosAppState();
+}
+
+class _OvaPosAppState extends ConsumerState<OvaPosApp> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(sessionProvider.notifier).restoreSession());
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'OvaPOS',
-      theme: buildAppTheme(),
-      routerConfig: appRouter,
+    final router = ref.watch(routerProvider);
+
+    return IdleWatcher(
+      child: MaterialApp.router(
+        title: 'OvaPOS',
+        theme: buildAppTheme(),
+        routerConfig: router,
+      ),
     );
   }
 }
