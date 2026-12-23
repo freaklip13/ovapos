@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ovapos/core/db/database.dart';
 import 'package:ovapos/features/products/data/product_repository.dart';
 import 'package:ovapos/features/sales/data/checkout_service.dart';
+import 'package:ovapos/features/sales/data/calculation_service.dart';
 import 'package:ovapos/features/sales/state/cart_state.dart';
 import 'package:ovapos/features/transactions/data/transaction_number.dart';
+import 'package:ovapos/features/vouchers/data/voucher_repository.dart';
 
 import 'helpers/db_helper.dart';
 
@@ -47,12 +49,12 @@ void main() {
         );
   }
 
-  CartItem item(String productId, {int qty = 1, bool trackStock = true}) {
+  CartItem item(String productId, {int qty = 1, bool trackStock = true, int harga = 18000}) {
     return CartItem(
       productId: productId,
       namaSnapshot: 'Produk $productId',
       skuSnapshot: 'SKU-$productId',
-      hargaJual: 18000,
+      hargaJual: harga,
       hargaModal: 7000,
       qty: qty,
       trackStock: trackStock,
@@ -201,5 +203,110 @@ void main() {
 
     final table = await db.select(db.diningTables).getSingle();
     expect(table.status, 'terisi');
+  });
+
+  test('diskon transaksi tersimpan di header', () async {
+    await insertProduct('p1');
+
+    final tx = await service.checkoutTunai(
+      cart: CartState(items: [item('p1')], diskonManualPersen: 1000),
+      dibayar: 20000,
+      kasirId: 'u1',
+      shiftId: 's1',
+      allowDiscountAboveLimit: true,
+    );
+
+    expect(tx.diskonTransaksi, 1800);
+    expect(tx.total, 16200);
+  });
+
+  test('voucher tersimpan di diskon_detail dan counter bertambah', () async {
+    await insertProduct('p1');
+    final voucherRepo = VoucherRepository(db);
+    await voucherRepo.save(kode: 'HEMAT', nama: 'Hemat', tipe: 'nominal', nilai: 5000);
+
+    final tx = await service.checkoutTunai(
+      cart: CartState(items: [item('p1')], voucherKode: 'HEMAT', voucherDiskon: 5000),
+      dibayar: 20000,
+      kasirId: 'u1',
+      shiftId: 's1',
+    );
+
+    expect(tx.diskonDetail, contains('voucher'));
+    expect((await voucherRepo.getByKode('HEMAT'))?.voucher.terpakai, 1);
+  });
+
+  test('pajak exclusive tersimpan di header', () async {
+    await insertProduct('p1');
+
+    final tx = await service.checkoutTunai(
+      cart: cart([item('p1', qty: 2)]),
+      dibayar: 40000,
+      kasirId: 'u1',
+      shiftId: 's1',
+      config: const CalculationConfig(tax: TaxConfig(enabled: true, persen: 1100)),
+    );
+
+    expect(tx.pajak, 3960);
+    expect(tx.total, 39960);
+  });
+
+  test('pajak inclusive diekstrak, total tidak ditambah', () async {
+    await insertProduct('p1');
+
+    final tx = await service.checkoutTunai(
+      cart: cart([item('p1', harga: 55500)]),
+      dibayar: 60000,
+      kasirId: 'u1',
+      shiftId: 's1',
+      config: const CalculationConfig(
+        tax: TaxConfig(enabled: true, persen: 1100, tipe: 'inclusive'),
+      ),
+    );
+
+    expect(tx.pajak, 5500);
+    expect(tx.total, 55500);
+  });
+
+  test('pembulatan up_100 tersimpan', () async {
+    await insertProduct('p1');
+
+    final tx = await service.checkoutTunai(
+      cart: cart([item('p1', harga: 57942)]),
+      dibayar: 60000,
+      kasirId: 'u1',
+      shiftId: 's1',
+      config: const CalculationConfig(rounding: RoundingConfig(mode: 'up_100')),
+    );
+
+    expect(tx.total, 58000);
+    expect(tx.pembulatan, 58);
+  });
+
+  test('diskon di atas batas kasir diblokir, manager boleh bypass', () async {
+    await insertProduct('p1');
+    const config = CalculationConfig(discountLimitPersen: 1000);
+    final overCart = CartState(items: [item('p1')], diskonManualPersen: 1500);
+
+    await expectLater(
+      service.checkoutTunai(
+        cart: overCart,
+        dibayar: 20000,
+        kasirId: 'u1',
+        shiftId: 's1',
+        config: config,
+      ),
+      throwsA(isA<CheckoutException>()),
+    );
+
+    final tx = await service.checkoutTunai(
+      cart: overCart,
+      dibayar: 20000,
+      kasirId: 'u1',
+      shiftId: 's1',
+      config: config,
+      allowDiscountAboveLimit: true,
+    );
+    expect(tx.diskonTransaksi, 1800);
   });
 }

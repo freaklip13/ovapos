@@ -145,6 +145,7 @@ Pairing dan test print mengikuti 08.
 | bahasa | enum | `id` | Tetap `id` di MVP | UI |
 | store.timezone | enum | `Asia/Jakarta` | `Asia/Jakarta` (WIB), `Asia/Makassar` (WITA), `Asia/Jayapura` (WIT) | Batas hari laporan |
 | pembulatan.mode | enum | `none` | `none`, `up_100`, `down_100`, `nearest_100` | Total transaksi (06) |
+| transaction.tax_base_include_service | bool | true | — | Service charge masuk dasar pajak |
 | hold.ttl_jam | integer | 24 | 1–72 | Hold order |
 | shift.selisih_threshold | integer | 50000 | ≥ 0 | PIN manager saat \|selisih\| melebihi nilai ini |
 | cash.out_threshold | integer | 500000 | ≥ 0 | PIN manager untuk cash out besar |

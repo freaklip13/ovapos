@@ -8,6 +8,7 @@ import '../../../core/db/database.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../../products/ui/widgets/product_image.dart';
+import '../data/calculation_service.dart';
 import '../state/cart_notifier.dart';
 import '../state/cart_state.dart';
 
@@ -26,6 +27,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   String _search = '';
   String? _categoryId;
   Timer? _debounce;
+  final _voucher = TextEditingController();
+  final _diskonPersen = TextEditingController();
+  final _diskonNominal = TextEditingController();
 
   @override
   void initState() {
@@ -36,6 +40,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _voucher.dispose();
+    _diskonPersen.dispose();
+    _diskonNominal.dispose();
     super.dispose();
   }
 
@@ -164,9 +171,37 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     }
   }
 
+  Future<void> _applyVoucher() async {
+    final kode = _voucher.text.trim();
+    if (kode.isEmpty) return;
+    final result = await ref
+        .read(voucherRepositoryProvider)
+        .validate(kode, ref.read(cartProvider).subtotal);
+    if (!mounted) return;
+    if (!result.isValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.error ?? 'Voucher tidak valid.')),
+      );
+      return;
+    }
+    ref.read(cartProvider.notifier).setVoucher(
+          result.detail!.voucher.kode,
+          result.diskonNominal,
+        );
+    _voucher.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
+    final config = ref.watch(calculationConfigProvider).valueOrNull ?? const CalculationConfig();
+    final calc = ref.watch(calculationServiceProvider).compute(
+          items: cart.items,
+          config: config,
+          diskonManualPersen: cart.diskonManualPersen,
+          diskonManualNominal: cart.diskonManualNominal,
+          voucherNominal: cart.voucherDiskon,
+        );
 
     return Scaffold(
       appBar: AppBar(
@@ -183,7 +218,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 900;
           final catalog = _buildCatalog();
-          final cartPanel = _buildCart(cart);
+          final cartPanel = _buildCart(cart, calc, config);
           if (wide) {
             return Row(
               children: [
@@ -329,7 +364,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     );
   }
 
-  Widget _buildCart(CartState cart) {
+  Widget _buildCart(CartState cart, CalculationResult calc, CalculationConfig config) {
     final mejaLabel = cart.mejaId == null ? 'Pilih meja' : 'Meja dipilih';
 
     return Column(
@@ -450,18 +485,86 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           padding: const EdgeInsets.all(12),
           child: Column(
             children: [
-              Row(
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Diskon transaksi'),
                 children: [
-                  const Expanded(child: Text('Subtotal')),
-                  Text(formatRupiah(cart.subtotal)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _diskonPersen,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Persen (%)', isDense: true),
+                          onChanged: (v) => ref
+                              .read(cartProvider.notifier)
+                              .setDiskonManualPersen((int.tryParse(v) ?? 0) * 100),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _diskonNominal,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Nominal (Rp)', isDense: true),
+                          onChanged: (v) =>
+                              ref.read(cartProvider.notifier).setDiskonManualNominal(int.tryParse(v) ?? 0),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (config.exceedsDiscountLimit(
+                    persen: cart.diskonManualPersen,
+                    nominal: calc.diskonTransaksiManual,
+                  ))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Melebihi batas kasir. Butuh approval manager.',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+                      ),
+                    ),
                 ],
               ),
+              if (cart.voucherKode != null)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Voucher ${cart.voucherKode}'),
+                  subtitle: Text('-${formatRupiah(cart.voucherDiskon)}'),
+                  trailing: IconButton(
+                    onPressed: () => ref.read(cartProvider.notifier).clearVoucher(),
+                    icon: const Icon(Icons.close),
+                  ),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _voucher,
+                        decoration: const InputDecoration(labelText: 'Kode voucher', isDense: true),
+                      ),
+                    ),
+                    IconButton(onPressed: _applyVoucher, icon: const Icon(Icons.check_circle_outline)),
+                  ],
+                ),
+              const Divider(),
+              _summaryRow('Subtotal', calc.subtotal),
+              if (calc.diskonTransaksiManual > 0)
+                _summaryRow('Diskon transaksi', -calc.diskonTransaksiManual),
+              if (calc.voucherDiscount > 0) _summaryRow('Voucher', -calc.voucherDiscount),
+              if (calc.memberDiscount > 0) _summaryRow('Member', -calc.memberDiscount),
+              if (calc.serviceCharge > 0) _summaryRow('Service', calc.serviceCharge),
+              if (calc.pajak > 0)
+                _summaryRow(config.tax.tipe == 'inclusive' ? 'Termasuk pajak' : 'Pajak', calc.pajak),
+              if (calc.pembulatan != 0) _summaryRow('Pembulatan', calc.pembulatan),
               const SizedBox(height: 4),
               Row(
                 children: [
                   Expanded(child: Text('Total', style: Theme.of(context).textTheme.titleMedium)),
                   Text(
-                    formatRupiah(cart.total),
+                    formatRupiah(calc.total),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -479,6 +582,18 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _summaryRow(String label, int value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(formatRupiah(value)),
+        ],
+      ),
     );
   }
 }

@@ -15,6 +15,7 @@ class HomePage extends ConsumerWidget {
     final canCategories = permissions.contains('category.manage');
     final canTransactions =
         permissions.contains('transaction.view.own') || permissions.contains('transaction.view.all');
+    final canSettings = permissions.contains('settings.manage');
 
     return Scaffold(
       appBar: AppBar(title: const Text('OvaPOS')),
@@ -56,6 +57,14 @@ class HomePage extends ConsumerWidget {
                     onPressed: () => context.push('/categories'),
                     icon: const Icon(Icons.category_outlined),
                     label: const Text('Kategori'),
+                  ),
+                ],
+                if (canSettings) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/vouchers'),
+                    icon: const Icon(Icons.confirmation_number_outlined),
+                    label: const Text('Voucher'),
                   ),
                 ],
                 const SizedBox(height: 24),

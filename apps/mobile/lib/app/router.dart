@@ -15,6 +15,8 @@ import '../features/sales/ui/receipt_page.dart';
 import '../features/sales/ui/sales_page.dart';
 import '../features/transactions/ui/transaction_detail_page.dart';
 import '../features/transactions/ui/transaction_list_page.dart';
+import '../features/vouchers/ui/voucher_form_page.dart';
+import '../features/vouchers/ui/voucher_list_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final user = ref.watch(sessionProvider.select((s) => s.user));
@@ -73,6 +75,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/transactions/detail/:id',
         builder: (_, state) => TransactionDetailPage(transactionId: state.pathParameters['id']!),
       ),
+      GoRoute(path: '/vouchers', builder: (_, __) => const VoucherListPage()),
+      GoRoute(path: '/vouchers/new', builder: (_, __) => const VoucherFormPage()),
+      GoRoute(
+        path: '/vouchers/edit/:id',
+        builder: (_, state) => VoucherFormPage(voucherId: state.pathParameters['id']),
+      ),
       GoRoute(path: '/categories', builder: (_, __) => const CategoryListPage()),
       GoRoute(path: '/categories/new', builder: (_, __) => const CategoryFormPage()),
       GoRoute(
@@ -103,6 +111,11 @@ String? _requiredPermission(String location) {
       location == '/transactions' ||
       location.startsWith('/transactions/detail/')) {
     return 'transaction.view.own';
+  }
+  if (location == '/vouchers' ||
+      location == '/vouchers/new' ||
+      location.startsWith('/vouchers/edit/')) {
+    return 'settings.manage';
   }
   if (location == '/categories' ||
       location == '/categories/new' ||

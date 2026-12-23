@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/utils/id.dart';
 import '../../transactions/data/transaction_number.dart';
 import '../state/cart_state.dart';
+import 'calculation_service.dart';
 
 class CheckoutException implements Exception {
   CheckoutException(this.message, {this.code});
@@ -50,6 +53,9 @@ class CheckoutService {
     required int dibayar,
     required String kasirId,
     required String shiftId,
+    CalculationConfig config = const CalculationConfig(),
+    int memberDiskonPersen = 0,
+    bool allowDiscountAboveLimit = false,
   }) async {
     if (cart.items.isEmpty) {
       throw CheckoutException('Keranjang masih kosong.', code: 'cart_empty');
@@ -57,7 +63,29 @@ class CheckoutService {
     if (cart.tipeOrder == 'dine_in' && cart.mejaId == null) {
       throw CheckoutException('Pilih meja untuk pesanan Dine In.', code: 'meja_required');
     }
-    if (dibayar < cart.total) {
+
+    final calc = const CalculationService().compute(
+      items: cart.items,
+      config: config,
+      diskonManualPersen: cart.diskonManualPersen,
+      diskonManualNominal: cart.diskonManualNominal,
+      voucherNominal: cart.voucherDiskon,
+      memberDiskonPersen: memberDiskonPersen,
+    );
+
+    if (!allowDiscountAboveLimit &&
+        config.exceedsDiscountLimit(
+          persen: cart.diskonManualPersen,
+          nominal: cart.diskonManualPersen > 0
+              ? calc.diskonTransaksiManual
+              : cart.diskonManualNominal,
+        )) {
+      throw CheckoutException(
+        'Diskon melebihi batas kasir. Minta approval manager.',
+        code: 'discount_limit',
+      );
+    }
+    if (dibayar < calc.total) {
       throw CheckoutException('Jumlah bayar kurang dari total.', code: 'insufficient_payment');
     }
 
@@ -66,6 +94,21 @@ class CheckoutService {
 
     return _db.transaction(() async {
       final nomor = await _numberService.nextNumber(_db);
+
+      if (cart.voucherKode != null) {
+        final voucher = await (_db.select(_db.vouchers)
+              ..where((t) => t.kode.equals(cart.voucherKode!) & t.isActive.equals(true)))
+            .getSingleOrNull();
+        if (voucher == null) {
+          throw CheckoutException('Voucher tidak valid.', code: 'voucher_invalid');
+        }
+        if (voucher.kuota != null && voucher.terpakai >= voucher.kuota!) {
+          throw CheckoutException('Kuota voucher habis.', code: 'voucher_quota');
+        }
+        await (_db.update(_db.vouchers)..where((t) => t.id.equals(voucher.id))).write(
+          VouchersCompanion(terpakai: Value(voucher.terpakai + 1)),
+        );
+      }
 
       await _db.into(_db.transactions).insert(
             TransactionsCompanion.insert(
@@ -78,10 +121,19 @@ class CheckoutService {
               mejaId: Value(cart.mejaId),
               sumberOrder: Value(cart.sumberOrder),
               status: const Value('paid'),
-              subtotal: Value(cart.subtotal),
-              total: Value(cart.total),
+              subtotal: Value(calc.subtotal),
+              diskonTransaksi: Value(
+                calc.diskonTransaksiManual + calc.voucherDiscount + calc.memberDiscount,
+              ),
+              diskonDetail: Value(
+                jsonEncode(calc.components.map((c) => c.toJson()).toList()),
+              ),
+              pajak: Value(calc.pajak),
+              service: Value(calc.serviceCharge),
+              pembulatan: Value(calc.pembulatan),
+              total: Value(calc.total),
               dibayar: Value(dibayar),
-              kembalian: Value(dibayar - cart.total),
+              kembalian: Value(dibayar - calc.total),
               metodeBayar: const Value('tunai'),
               catatan: Value(cart.catatanPesanan),
               waktuBayar: Value(now),

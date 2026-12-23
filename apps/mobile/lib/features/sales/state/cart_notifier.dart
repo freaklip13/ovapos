@@ -107,6 +107,26 @@ class CartNotifier extends Notifier<CartState> {
     state = state.copyWith(sumberOrder: sumber);
   }
 
+  void setDiskonManualPersen(int basisPoint) {
+    state = state.copyWith(diskonManualPersen: basisPoint, diskonManualNominal: 0);
+  }
+
+  void setDiskonManualNominal(int nominal) {
+    state = state.copyWith(diskonManualNominal: nominal, diskonManualPersen: 0);
+  }
+
+  void setVoucher(String? kode, int diskonNominal) {
+    state = state.copyWith(
+      voucherKode: kode,
+      voucherDiskon: diskonNominal,
+      clearVoucher: kode == null,
+    );
+  }
+
+  void clearVoucher() {
+    state = state.copyWith(clearVoucher: true);
+  }
+
   void clear() {
     state = const CartState();
   }

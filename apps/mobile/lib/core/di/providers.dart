@@ -7,10 +7,12 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/categories/data/category_repository.dart';
 import '../../features/products/data/product_repository.dart';
 import '../../features/sales/data/checkout_service.dart';
+import '../../features/sales/data/calculation_service.dart';
 import '../../features/sales/data/table_repository.dart';
 import '../../features/settings/data/settings_repository.dart';
 import '../../features/transactions/data/transaction_number.dart';
 import '../../features/transactions/data/transaction_repository.dart';
+import '../../features/vouchers/data/voucher_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   throw UnimplementedError('Override di main.dart');
@@ -51,6 +53,19 @@ final checkoutServiceProvider = Provider<CheckoutService>((ref) {
 
 final tableRepositoryProvider = Provider<TableRepository>((ref) {
   return TableRepository(ref.watch(databaseProvider));
+});
+
+final calculationServiceProvider = Provider<CalculationService>((ref) {
+  return const CalculationService();
+});
+
+final voucherRepositoryProvider = Provider<VoucherRepository>((ref) {
+  return VoucherRepository(ref.watch(databaseProvider));
+});
+
+final calculationConfigProvider = FutureProvider<CalculationConfig>((ref) async {
+  final all = await ref.watch(settingsRepositoryProvider).getAll();
+  return CalculationConfig.fromSettings(all);
 });
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {

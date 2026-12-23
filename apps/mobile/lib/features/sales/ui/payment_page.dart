@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../../auth/state/session_notifier.dart';
+import '../data/calculation_service.dart';
 import '../data/checkout_service.dart';
 import '../state/cart_notifier.dart';
 
@@ -28,8 +29,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
   int get _paid => int.tryParse(_dibayar.text.trim()) ?? 0;
 
-  Future<void> _pay(int total) async {
-    final user = ref.read(sessionProvider).user;
+  Future<void> _pay(int total, CalculationConfig config) async {
+    final session = ref.read(sessionProvider);
+    final user = session.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sesi berakhir. Login ulang.')));
       return;
@@ -47,6 +49,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
         dibayar: _paid,
         kasirId: user.id,
         shiftId: shiftId,
+        config: config,
+        allowDiscountAboveLimit: session.roleName == 'manager' || session.roleName == 'owner',
       );
       ref.read(cartProvider.notifier).clear();
       if (mounted) {
@@ -70,7 +74,15 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
-    final total = cart.total;
+    final config = ref.watch(calculationConfigProvider).valueOrNull ?? const CalculationConfig();
+    final calc = ref.watch(calculationServiceProvider).compute(
+          items: cart.items,
+          config: config,
+          diskonManualPersen: cart.diskonManualPersen,
+          diskonManualNominal: cart.diskonManualNominal,
+          voucherNominal: cart.voucherDiskon,
+        );
+    final total = calc.total;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pembayaran')),
@@ -155,7 +167,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                 SizedBox(
                   height: 52,
                   child: FilledButton(
-                    onPressed: (_paid >= total && !_loading) ? () => _pay(total) : null,
+                    onPressed: (_paid >= total && !_loading) ? () => _pay(total, config) : null,
                     child: _loading
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Text('Selesaikan Pembayaran'),

@@ -43,6 +43,10 @@ class CartState {
     this.tipeOrder = 'retail',
     this.mejaId,
     this.sumberOrder = 'pos',
+    this.diskonManualPersen = 0,
+    this.diskonManualNominal = 0,
+    this.voucherKode,
+    this.voucherDiskon = 0,
   });
 
   final List<CartItem> items;
@@ -51,6 +55,10 @@ class CartState {
   final String tipeOrder;
   final String? mejaId;
   final String sumberOrder;
+  final int diskonManualPersen;
+  final int diskonManualNominal;
+  final String? voucherKode;
+  final int voucherDiskon;
 
   int get subtotal => items.fold(0, (sum, item) => sum + item.subtotal);
   int get total => subtotal;
@@ -64,9 +72,14 @@ class CartState {
     String? tipeOrder,
     String? mejaId,
     String? sumberOrder,
+    int? diskonManualPersen,
+    int? diskonManualNominal,
+    String? voucherKode,
+    int? voucherDiskon,
     bool clearMeja = false,
     bool clearPelanggan = false,
     bool clearCatatan = false,
+    bool clearVoucher = false,
   }) {
     return CartState(
       items: items ?? this.items,
@@ -75,6 +88,10 @@ class CartState {
       tipeOrder: tipeOrder ?? this.tipeOrder,
       mejaId: clearMeja ? null : (mejaId ?? this.mejaId),
       sumberOrder: sumberOrder ?? this.sumberOrder,
+      diskonManualPersen: diskonManualPersen ?? this.diskonManualPersen,
+      diskonManualNominal: diskonManualNominal ?? this.diskonManualNominal,
+      voucherKode: clearVoucher ? null : (voucherKode ?? this.voucherKode),
+      voucherDiskon: clearVoucher ? 0 : (voucherDiskon ?? this.voucherDiskon),
     );
   }
 }

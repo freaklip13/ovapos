@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,6 +66,18 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
       return Scaffold(appBar: AppBar(), body: const Center(child: Text('Transaksi tidak ditemukan.')));
     }
 
+    final components = <Map<String, dynamic>>[];
+    if (tx.diskonDetail != null) {
+      try {
+        components.addAll((jsonDecode(tx.diskonDetail!) as List).cast<Map<String, dynamic>>());
+      } catch (_) {
+        // Abaikan detail diskon yang tidak valid; nominal header tetap tampil.
+      }
+    }
+    final expectedExclusive =
+        tx.subtotal - tx.diskonTransaksi + tx.service + tx.pajak + tx.pembulatan;
+    final taxInclusive = tx.pajak > 0 && tx.total != expectedExclusive;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Struk')),
       body: ListView(
@@ -109,9 +123,15 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
                     ],
                     const Divider(color: Colors.black),
                     _line('Subtotal', tx.subtotal),
-                    if (tx.diskonTransaksi != 0) _line('Diskon', -tx.diskonTransaksi),
-                    if (tx.pajak != 0) _line('Pajak', tx.pajak),
+                    for (final component in components)
+                      _line(
+                        component['label'] as String? ?? component['tipe'] as String? ?? 'Diskon',
+                        -(component['nominal'] as num).toInt(),
+                      ),
+                    if (components.isEmpty && tx.diskonTransaksi != 0)
+                      _line('Diskon', -tx.diskonTransaksi),
                     if (tx.service != 0) _line('Service', tx.service),
+                    if (tx.pajak != 0) _line(taxInclusive ? 'Termasuk pajak' : 'Pajak', tx.pajak),
                     if (tx.pembulatan != 0) _line('Pembulatan', tx.pembulatan),
                     _line('TOTAL', tx.total, bold: true),
                     const SizedBox(height: 4),
