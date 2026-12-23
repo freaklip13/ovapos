@@ -279,6 +279,7 @@ void main() {
   });
 
   test('performa: 10.000 transaksi, laporan 30 hari < 2 detik', () async {
+    final seedWatch = Stopwatch()..start();
     await db.batch((batch) {
       for (var i = 0; i < 10000; i++) {
         batch.insert(
@@ -296,6 +297,7 @@ void main() {
         );
       }
     });
+    seedWatch.stop();
 
     final stopwatch = Stopwatch()..start();
     await service.salesReport(
@@ -304,6 +306,8 @@ void main() {
     );
     stopwatch.stop();
 
+    // ignore: avoid_print
+    print('PERF seeding=${seedWatch.elapsedMilliseconds}ms query=${stopwatch.elapsedMilliseconds}ms');
     expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
   });
 }

@@ -10,6 +10,9 @@ import '../features/home/ui/home_page.dart';
 import '../features/products/ui/product_detail_page.dart';
 import '../features/products/ui/product_form_page.dart';
 import '../features/products/ui/product_list_page.dart';
+import '../features/reports/ui/dashboard_page.dart';
+import '../features/reports/ui/report_index_page.dart';
+import '../features/reports/ui/sales_report_page.dart';
 import '../features/sales/ui/barcode_scanner_page.dart';
 import '../features/sales/ui/payment_page.dart';
 import '../features/sales/ui/receipt_page.dart';
@@ -82,7 +85,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/sales/receipt/:id',
         builder: (_, state) => ReceiptPage(transactionId: state.pathParameters['id']!),
       ),
-      GoRoute(path: '/transactions', builder: (_, __) => const TransactionListPage()),
+      GoRoute(path: '/transactions', builder: (_, state) {
+        final query = state.uri.queryParameters;
+        return TransactionListPage(initialFrom: query['from'], initialTo: query['to']);
+      }),
       GoRoute(
         path: '/transactions/detail/:id',
         builder: (_, state) => TransactionDetailPage(transactionId: state.pathParameters['id']!),
@@ -99,6 +105,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/settings/payment', builder: (_, __) => const PaymentSettingsPage()),
       GoRoute(path: '/settings/printer', builder: (_, __) => const PrinterSettingsPage()),
+      GoRoute(path: '/dashboard', builder: (_, __) => const DashboardPage()),
+      GoRoute(path: '/reports', builder: (_, __) => const ReportIndexPage()),
+      GoRoute(
+        path: '/reports/sales',
+        builder: (_, state) {
+          final query = state.uri.queryParameters;
+          return SalesReportPage(initialFrom: query['from'], initialTo: query['to']);
+        },
+      ),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsIndexPage()),
       GoRoute(path: '/settings/store', builder: (_, __) => const StoreSettingsPage()),
       GoRoute(path: '/settings/general', builder: (_, __) => const GeneralSettingsPage()),
@@ -139,6 +154,9 @@ String? _requiredPermission(String location) {
   }
   if (location.startsWith('/transactions/refund/')) {
     return 'transaction.refund';
+  }
+  if (location == '/dashboard' || location == '/reports' || location == '/reports/sales') {
+    return 'report.sales';
   }
   if (location == '/shift' || location == '/shift/open') {
     return 'shift.open';

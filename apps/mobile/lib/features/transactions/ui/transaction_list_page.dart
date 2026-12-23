@@ -7,7 +7,10 @@ import '../../../core/di/providers.dart';
 import '../../../core/utils/money_formatter.dart';
 
 class TransactionListPage extends ConsumerStatefulWidget {
-  const TransactionListPage({super.key});
+  const TransactionListPage({super.key, this.initialFrom, this.initialTo});
+
+  final String? initialFrom;
+  final String? initialTo;
 
   @override
   ConsumerState<TransactionListPage> createState() => _TransactionListPageState();
@@ -29,10 +32,14 @@ class _TransactionListPageState extends ConsumerState<TransactionListPage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final now = DateTime.now();
-    final from = _days == 0
-        ? DateTime(now.year, now.month, now.day)
-        : now.subtract(Duration(days: _days));
-    final rows = await ref.read(transactionRepositoryProvider).listByDateRange(from, now);
+    final customFrom = widget.initialFrom == null ? null : DateTime.tryParse(widget.initialFrom!);
+    final customTo = widget.initialTo == null ? null : DateTime.tryParse(widget.initialTo!);
+    final from = customFrom ??
+        (_days == 0 ? DateTime(now.year, now.month, now.day) : now.subtract(Duration(days: _days)));
+    final to = customTo == null
+        ? now
+        : DateTime(customTo.year, customTo.month, customTo.day, 23, 59, 59);
+    final rows = await ref.read(transactionRepositoryProvider).listByDateRange(from, to);
     final users = await ref.read(authRepositoryProvider).listUsers(activeOnly: false);
     if (!mounted) return;
     setState(() {

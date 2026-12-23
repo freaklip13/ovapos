@@ -19,6 +19,7 @@ class HomePage extends ConsumerWidget {
         permissions.contains('transaction.view.own') || permissions.contains('transaction.view.all');
     final canSettings = permissions.contains('settings.manage');
     final canShift = permissions.contains('shift.open');
+    final canReports = permissions.contains('report.sales');
     final storeName = ref.watch(appSettingsProvider).valueOrNull?[SettingsKeys.storeNama] ?? 'OvaPOS';
     final activeShift = ref.watch(activeShiftProvider).valueOrNull;
 
@@ -83,6 +84,14 @@ class HomePage extends ConsumerWidget {
                     onPressed: () => context.push('/shift'),
                     icon: const Icon(Icons.account_balance_wallet_outlined),
                     label: const Text('Shift & Kas'),
+                  ),
+                ],
+                if (canReports) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/reports'),
+                    icon: const Icon(Icons.bar_chart),
+                    label: const Text('Laporan'),
                   ),
                 ],
                 if (canProducts) ...[

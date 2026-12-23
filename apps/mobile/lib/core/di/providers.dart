@@ -11,6 +11,8 @@ import '../../features/printing/data/print_job_service.dart';
 import '../../features/printing/data/print_service.dart';
 import '../../features/printing/data/printer_transport.dart';
 import '../../features/products/data/product_repository.dart';
+import '../../features/reports/data/export_service.dart';
+import '../../features/reports/data/report_service.dart';
 import '../../features/sales/data/checkout_service.dart';
 import '../../features/sales/data/calculation_service.dart';
 import '../../features/sales/data/table_repository.dart';
@@ -78,6 +80,12 @@ final calculationServiceProvider = Provider<CalculationService>((ref) {
 final voucherRepositoryProvider = Provider<VoucherRepository>((ref) {
   return VoucherRepository(ref.watch(databaseProvider));
 });
+
+final reportServiceProvider = Provider<ReportService>((ref) {
+  return ReportService(ref.watch(databaseProvider));
+});
+
+final exportServiceProvider = Provider<ExportService>((ref) => ExportService());
 
 final calculationConfigProvider = FutureProvider<CalculationConfig>((ref) async {
   final all = await ref.watch(settingsRepositoryProvider).getAll();
