@@ -31,3 +31,38 @@ lib/
 
 Skema database v1 ada di `docs/02a-drift-schema-v1.sql`; Sesi 0 baru
 mengimplementasikan tabel `settings`.
+
+## Build Release APK
+
+### Prasyarat
+- Flutter 3.24.5+
+- Android SDK + build tools
+- Keystore release (JANGAN commit)
+
+### Setup Keystore (sekali, oleh owner)
+```bash
+keytool -genkey -v -keystore ~/ovapos-release.jks -keyalg RSA \
+  -keysize 2048 -validity 10000 -alias ovapos
+```
+Buat `android/key.properties` (sudah di .gitignore):
+```
+storePassword=...
+keyPassword=...
+keyAlias=ovapos
+storeFile=/absolute/path/ovapos-release.jks
+```
+Password disimpan di password manager, bukan di repo.
+
+### Build
+```bash
+flutter pub get
+flutter build apk --release
+```
+Output: `build/app/outputs/flutter-apk/app-release.apk`
+
+### Verify
+```bash
+ls -lh build/app/outputs/flutter-apk/app-release.apk
+apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+```
+
