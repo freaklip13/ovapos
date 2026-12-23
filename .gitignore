@@ -15,14 +15,17 @@ apps/mobile/android/key.properties
 *.jks
 *.keystore
 
-# ── Node / backend ─────────────────────────
-services/api/node_modules/
-services/api/dist/
+# ── Laravel / backend ──────────────────────
+services/api/vendor/
 services/api/.env
 services/api/.env.*
-services/api/coverage/
-services/api/prisma/dev.db*
-npm-debug.log*
+services/api/storage/*.key
+services/api/storage/framework/cache/data/
+services/api/storage/framework/sessions/
+services/api/storage/framework/views/
+services/api/storage/logs/
+services/api/bootstrap/cache/*.php
+services/api/public/storage
 
 # ── Data & backup (JANGAN commit data user) ─
 *.db
