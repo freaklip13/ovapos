@@ -192,9 +192,9 @@ Index (`transaction_id`), (`status`).
 
 **refunds** (per kejadian refund): `id` PK, `transaction_id` FK, `nomor`
 UNIQUE, `total_refund` integer, `metode` check ('tunai','qris','transfer'),
-`terima_barang` integer (0/1), `detail` text JSON
-[{transaction_item_id,qty,harga_modal}], `alasan` text, `user_id` FK,
-`created_at`. Index (`transaction_id`).
+`terima_barang` integer (0/1), `detail` text JSON [{transaction_item_id,qty,harga_modal}]
+(`harga_modal` = snapshot `transaction_items.harga_modal`, BUKAN `products.harga_modal`),
+`alasan` text, `user_id` FK, `created_at`. Index (`transaction_id`).
 
 **discounts**: `id` PK, `nama`, `tipe` check ('persen','nominal'), `nilai`
 integer (persen = basis point), `max_diskon` integer nullable, `min_belanja`

@@ -20,6 +20,7 @@ Semua spesifikasi ada di [`docs/`](docs/). Mulai dari [`docs/00-README.md`](docs
 
 ## Status
 
+- [x] Dokumentasi (16 file docs/) — selesai 2026-12-23
 - [ ] Milestone 1 — MVP (login, produk, penjualan, struk, transaksi)
 - [ ] Milestone 2 — Operasional (shift, refund, laporan, backup)
 - [ ] Milestone 3 — Domain spesifik (F&B, retail, loyalitas, PO)

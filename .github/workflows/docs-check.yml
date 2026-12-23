@@ -20,13 +20,13 @@ jobs:
       - name: Semua dokumen wajib ada
         run: |
           set -e
-          for n in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do
-            f=$(ls docs/${n}-*.md 2>/dev/null | head -n1)
-            if [ -z "$f" ]; then
-              echo "::error::docs/${n}-*.md tidak ditemukan"
+          expected="00-README 01-tech-architecture 02-database 03-auth-permissions-audit 04-master-data 05-inventory-purchasing 06-sales-checkout 07-transactions 08-printing 09-reports-dashboard 10-settings 11-shift-cash 12-backup-restore 13-edge-cases 14-milestones 15-cpanel-deployment"
+          for name in $expected; do
+            if [ ! -f "docs/${name}.md" ]; then
+              echo "::error::docs/${name}.md hilang"
               exit 1
             fi
-            echo "OK $f"
+            echo "OK docs/${name}.md"
           done
 
       - name: Struktur & panjang dokumen spesifikasi (02-14)

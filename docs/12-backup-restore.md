@@ -38,8 +38,12 @@ untuk audit/migrasi, serta aturan keamanan dan audit yang mengikat.
   pengguna lain tanpa root/akses perangkat).
 - **Nama file**: `ovapos-auto-YYYYMMDD-HHMMSS.db.enc` + manifest
   `...db.enc.json`.
+- Prefix `auto` dan `backup` membedakan sumber backup untuk audit dan cleanup
+  retensi (retensi 7 file hanya untuk auto; manual tidak dihapus otomatis).
 - **Format**: file SQLite terenkripsi SQLCipher (kunci dari secure storage
-  perangkat) + manifest JSON.
+  perangkat) + manifest JSON. Manifest dan status setiap backup dicatat di
+  tabel `backups` (02): path, ukuran_bytes, schema_version, checksum, jenis,
+  status, created_at.
 - Setelah backup otomatis sukses, file di luar retensi dihapus dan kejadian
   dicatat.
 
@@ -89,27 +93,30 @@ mendekripsi). `encryption.mode` = `device_key` atau `password`.
 
 - OAuth 2.0 memakai akun merchant sendiri, scope minimal
   (`drive.file`), token disimpan di secure storage.
-- Upload ke folder "OvaPOS Backups" (ID folder di-cache di setting).
+- Upload ke folder "OvaPOS Backups" (ID folder di-cache di setting; toggle
+  `backup.drive_enabled` di 10).
 - **Wajib dienkripsi AES-256-GCM sebelum upload** dengan password yang
   diatur user; kunci diturunkan Argon2id. Password TIDAK disimpan di
   perangkat. Opsi "ingat password" hanya lewat secure storage dengan
   peringatan eksplisit.
 - Daftar backup terakhir: tanggal, ukuran, device_id, versi skema; unduh
   untuk restore.
+- Bila password hilang, backup Drive tidak dapat di-restore (tidak ada
+  recovery); tampilkan peringatan saat membuat password.
 - Token expired: refresh sekali; bila gagal, minta re-auth (edge case di
   bawah).
 
-### Backup ke Backend OvaPOS (Opsional, M2+)
+### Backup ke Backend OvaPOS (Opsional, M3)
 
-Prefix `/api/v1`, auth token perangkat (Sanctum).
+Prefix `/api/v1`, auth token perangkat (Sanctum; rujuk 01 dan 03).
 
 | Method | Path | Fungsi | Status |
 |---|---|---|---|
-| POST | /backups | Upload file + metadata | Stub M2, penuh M3 |
-| GET | /backups | List backup milik user/device | Stub M2, penuh M3 |
-| GET | /backups/{id}/download | Unduh untuk restore | Stub M2, penuh M3 |
+| POST | /backups | Upload file + metadata | Stub, penuh M3 |
+| GET | /backups | List backup milik user/device | Stub, penuh M3 |
+| GET | /backups/{id}/download | Unduh untuk restore | Stub, penuh M3 |
 
-Perilaku stub M2: route terdaftar dan auth divalidasi; `GET /backups`
+Perilaku stub: route terdaftar dan auth divalidasi; `GET /backups`
 mengembalikan `{"data": []}`, `POST` dan `download` mengembalikan
 `501` dengan `{"error":"not_implemented","message":"Backup cloud tersedia
 pada M3."}`. Skema request/response didokumentasikan di Scramble agar tidak
@@ -126,11 +133,14 @@ Sumber: file lokal, Google Drive, atau backend. Validasi sebelum menyentuh DB ak
 3. Skema:
    - `schema_version` backup > versi app → **TOLAK**: "Backup dibuat
      aplikasi versi lebih baru. Perbarui aplikasi terlebih dahulu."
+     (rujuk 13 B1).
    - `schema_version` backup ≤ versi app → terima, jalankan migrasi otomatis
      setelah restore.
 4. Tolak bila ada shift aktif ("Tutup shift terlebih dahulu.") atau keranjang
    berisi ("Selesaikan atau kosongkan keranjang terlebih dahulu.").
-5. Konfirmasi ganda: ketik `RESTORE` **dan** PIN manager/owner.
+5. Konfirmasi ganda: ketik `RESTORE` **dan** PIN owner (`backup.restore`,
+   03). Restore data yang lebih lama menimpa data saat ini setelah
+   konfirmasi (rujuk 13 B2).
 6. Proses:
    1. Buat backup keselamatan DB saat ini (`ovapos-pre-restore-*.db.enc`).
    2. Tutup koneksi DB dan hentikan job cetak/sync.
@@ -150,7 +160,10 @@ Backup keselamatan disimpan minimal 7 hari setelah restore sukses.
 Bukan backup (tidak dapat di-restore), hanya baca:
 
 - XLSX multi-sheet: `products`, `transactions`, `transaction_items`,
-  `payments`, `customers`, `staff`, `stock_movements`.
+  `payments`, `refunds`, `customers`, `staff`, `stock_movements`, `shifts`,
+  `cash_movements`.
+- Header: nama toko, periode, dicetak oleh, tanggal. Filter periode opsional
+  (default semua data).
 - Header tiap sheet: kolom sesuai 02 (nama field sama), uang integer,
   waktu UTC ISO-8601 + kolom waktu lokal opsional.
 - Nama file: `ovapos-export-YYYYMMDD-HHMMSS.xlsx`.
@@ -168,8 +181,9 @@ Bukan backup (tidak dapat di-restore), hanya baca:
 
 ### Audit
 
-Aksi: `backup.create` (auto/manual), `backup.upload`, `backup.download`,
-`backup.restore`, `backup.export`, `backup.delete` (retensi), `backup.fail`.
+Aksi: `backup.create` (auto/manual), `backup.upload_drive`,
+`backup.download_drive`, `backup.restore`, `backup.export`,
+`backup.delete` (retensi), `backup.fail`.
 Isi: user (atau sistem), sumber/tujuan, ukuran, versi skema, hasil, alasan
 (restore), perangkat, waktu.
 
@@ -177,14 +191,15 @@ Isi: user (atau sistem), sumber/tujuan, ukuran, versi skema, hasil, alasan
 
 | Skenario | Perilaku |
 |---|---|
-| Storage penuh saat backup | Gagal dengan pesan "Penyimpanan penuh. Backup gagal, data asli aman."; file parsial dihapus; manifest tidak ditulis |
+| Storage penuh saat backup | Gagal dengan pesan "Penyimpanan penuh. Backup gagal, data asli aman."; file parsial dihapus; baris `backups` dicatat status `gagal` + pesan; backup lama tidak dihapus |
 | File backup korup | Checksum gagal → "File backup rusak atau tidak lengkap."; restore dibatalkan |
 | Restore saat shift aktif | Ditolak; minta tutup shift |
 | Restore saat keranjang berisi | Ditolak; minta selesaikan/kosongkan (hold tidak dihitung aman) |
 | Password backup salah | Maks 3 percobaan, lalu kembali; tidak ada perubahan data |
 | Drive token expired | Refresh 1×; gagal → dialog re-auth; backup lokal tetap ada dan dapat diunggah ulang |
 | Restore gagal di tengah | DB lama dikembalikan dari backup keselamatan; pesan jelas |
-| Backup dari skema lebih baru | Ditolak sebelum restore |
+| Backup dari skema lebih baru | Ditolak sebelum restore (rujuk 13 B1) |
+| Restore data lebih lama (overwrite) | Konfirmasi + PIN owner; backup data saat ini dibuat dulu (rujuk 13 B2) |
 | Dua backup bersamaan (auto + manual) | Dikunci (mutex); yang kedua menunggu atau ditolak dengan pesan |
 | Aplikasi ditutup saat backup | File sementara dihapus saat start berikutnya; backup dianggap gagal |
 
@@ -221,6 +236,14 @@ file).
 Input: file lolos checksum tetapi `integrity_check` gagal setelah dekripsi.
 Output: DB lama dikembalikan, pesan "Restore gagal, data lama dipulihkan.",
 audit `backup.fail` dicatat.
+
+**Kasus 5 — Restore di perangkat bersih.**
+Input: perangkat baru tanpa data, file `ovapos-backup-20261223-101500.db.enc`
++ manifest dipilih.
+Output: preview (tanggal, 1.024 transaksi, 320 produk, 85 pelanggan, 6 staff,
+skema v1, device asal), checksum valid, ketik `RESTORE` + PIN owner → DB
+diganti, migrasi bila perlu, state di-reset ke login, audit `backup.restore`;
+backup keselamatan perangkat baru disimpan 7 hari.
 
 ## Acceptance Criteria
 
