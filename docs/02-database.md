@@ -42,11 +42,9 @@ categories ──< products ──< product_variants
                  ├──< product_recipes (BOM: bahan_id -> products)
                  └──< combo_items >── product_combos
 
-customers ──< transactions >── transaction_items ──< transaction_item_modifiers
-customers >── customer_tiers        transactions ──< payments
+customers ──< transactions >── transaction_items ──< transaction_item_modifiers · customers >── customer_tiers · transactions ──< payments
 users ──< shifts ──< transactions   users ──< audit_logs
-shifts ──< cash_movements           suppliers ──< purchase_orders ──< purchase_order_items
-products ──< stock_movements
+shifts ──< cash_movements · suppliers ──< purchase_orders ──< purchase_order_items · products ──< stock_movements
 ```
 
 ### A. SQLite Mobile (Drift)
@@ -175,6 +173,7 @@ timestamps.
 | transaction_id | text | no | — | FK → transactions, ON DELETE RESTRICT |
 | product_id | text | no | — | FK → products |
 | variant_id | text | yes | null | FK → product_variants |
+| variant_nama_snapshot | text | yes | null | Nama varian saat transaksi |
 | nama_snapshot | text | no | — | Nama produk saat jual |
 | sku_snapshot | text | yes | null | |
 | qty | integer | no | 1 | CHECK > 0 |
@@ -249,8 +248,8 @@ integer nullable, `status` check ('open','closed'), `catatan`. Index
 #### A.7 Sistem
 **audit_logs** (append-only): `id` PK, `user_id` FK nullable, `aksi` text
 (contoh `transaction.void`), `entitas` text, `entitas_id` text, `data_sebelum`
-text JSON nullable, `data_sesudah` text JSON nullable, `perangkat` text,
-`created_at` (Index).
+text JSON nullable, `data_sesudah` text JSON nullable, `reason` text nullable,
+`perangkat` text, `created_at` (Index).
 
 **settings**: `key` text PK, `value` text JSON, `updated_at`.
 
@@ -366,9 +365,9 @@ CREATE INDEX idx_sync_queue_status ON sync_queue(status, created_at);
 Input: 2× Kopi Susu (Rp 18.000, modal Rp 7.000) + Extra Shot (Rp 5.000),
 1× Croissant (Rp 22.000), pajak 11% exclusive, bayar Rp 100.000.
 Output: 1 baris `transactions` (subtotal 63.000, pajak 6.930, total 69.930,
-dibayar 100.000, kembalian 30.070), 2 `transaction_items` (snapshot harga),
-1 `transaction_item_modifiers`, 1 `payments` (tunai), 3 `stock_movements`
-(2 penjualan + 1 BOM bila ada resep), dan 0 audit log (bukan aksi sensitif).
+dibayar 100.000, kembalian 30.070), 2 `transaction_items` (snapshot harga,
+`variant_nama_snapshot` null), 1 `transaction_item_modifiers`, 1 `payments`
+(tunai), 3 `stock_movements` (2 penjualan + 1 BOM bila ada resep), 0 audit log.
 
 **Kasus 2 — Harga produk berubah setelah transaksi.**
 Input: transaksi kemarin menjual Kopi Rp 18.000; hari ini harga naik ke
@@ -381,6 +380,7 @@ laporan kemarin tidak berubah; produk baru dipakai untuk transaksi baru.
 - [ ] Semua waktu disimpan UTC berformat ISO-8601.
 - [ ] Setiap tabel soft-delete memiliki `deleted_at` dan index-nya.
 - [ ] `transaction_items` memiliki `harga_jual` dan `harga_modal` snapshot.
+- [ ] `audit_logs` memiliki kolom `reason`; `transaction_items` memiliki `variant_nama_snapshot`.
 - [ ] `transactions` menyimpan seluruh komponen total, bukan hanya `total`.
 - [ ] Tidak ada jalur kode yang melakukan hard delete transaksi.
 - [ ] Index wajib di atas ada di migrasi v1.

@@ -120,7 +120,7 @@ ditampilkan (pesan Bahasa Indonesia), dan apa yang disimpan.
 
 #### ST1. Jual saat stok 0
 - **Skenario**: Produk `track_stock = 1` dengan stok 0 ditambahkan ke keranjang.
-- **Ekspektasi**: Sesuai setting toko (`ijinkan_stok_minus`), default TIDAK diizinkan.
+- **Ekspektasi**: Sesuai setting toko (`stock.allow_negative`), default TIDAK diizinkan.
 - **Handling**: Sistem menampilkan "Stok habis. Sisa 0." dan memblokir penambahan; bila setting mengizinkan, tampilkan konfirmasi "Stok akan minus. Lanjutkan?" dan catat mutasi negatif.
 
 #### ST2. Stok menjadi minus
