@@ -57,6 +57,8 @@ class CheckoutService {
     CalculationConfig config = const CalculationConfig(),
     int memberDiskonPersen = 0,
     bool allowDiscountAboveLimit = false,
+    bool enqueueStruk = true,
+    bool enqueueKitchen = false,
   }) async {
     if (cart.items.isEmpty) {
       throw CheckoutException('Keranjang masih kosong.', code: 'cart_empty');
@@ -237,6 +239,27 @@ class CheckoutService {
         }
         await (_db.update(_db.diningTables)..where((t) => t.id.equals(cart.mejaId!)))
             .write(const DiningTablesCompanion(status: Value('terisi')));
+      }
+
+      if (enqueueStruk) {
+        await _db.into(_db.printJobs).insert(
+              PrintJobsCompanion.insert(
+                tipe: 'struk',
+                referensiId: Value(transactionId),
+                printerTujuan: const Value('pelanggan'),
+                payload: jsonEncode({'kind': 'struk', 'transaction_id': transactionId}),
+              ),
+            );
+      }
+      if (enqueueKitchen) {
+        await _db.into(_db.printJobs).insert(
+              PrintJobsCompanion.insert(
+                tipe: 'kitchen',
+                referensiId: Value(transactionId),
+                printerTujuan: const Value('dapur'),
+                payload: jsonEncode({'kind': 'kitchen', 'transaction_id': transactionId}),
+              ),
+            );
       }
 
       return (_db.select(_db.transactions)..where((t) => t.id.equals(transactionId))).getSingle();
