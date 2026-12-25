@@ -56,6 +56,82 @@ class ProductStat {
   final int laba;
 }
 
+class TaxRow {
+  const TaxRow({
+    required this.periode,
+    required this.transaksi,
+    required this.dpp,
+    required this.pajak,
+  });
+
+  final DateTime periode;
+  final int transaksi;
+  final int dpp;
+  final int pajak;
+
+  double get rate => dpp == 0 ? 0 : pajak * 100 / dpp;
+}
+
+class TaxReport {
+  const TaxReport({
+    required this.dppTotal,
+    required this.pajakTotal,
+    required this.transaksiCount,
+    required this.effectiveRate,
+    required this.rows,
+    this.from,
+    this.to,
+  });
+
+  final int dppTotal;
+  final int pajakTotal;
+  final int transaksiCount;
+  final double effectiveRate;
+  final List<TaxRow> rows;
+  final DateTime? from;
+  final DateTime? to;
+}
+
+class DeadStockProduct {
+  const DeadStockProduct({
+    required this.productId,
+    required this.nama,
+    required this.sku,
+    required this.satuan,
+    required this.stok,
+    required this.hargaModal,
+    required this.nilaiStok,
+  });
+
+  final String productId;
+  final String nama;
+  final String sku;
+  final String satuan;
+  final int stok;
+  final int hargaModal;
+  final int nilaiStok;
+}
+
+class ProductReport {
+  const ProductReport({
+    required this.topProducts,
+    required this.deadStock,
+    required this.productTerjualCount,
+    required this.deadStockCount,
+    required this.deadStockValue,
+    this.from,
+    this.to,
+  });
+
+  final List<ProductStat> topProducts;
+  final List<DeadStockProduct> deadStock;
+  final int productTerjualCount;
+  final int deadStockCount;
+  final int deadStockValue;
+  final DateTime? from;
+  final DateTime? to;
+}
+
 class ProductStockCritical {
   const ProductStockCritical({
     required this.productId,
@@ -427,6 +503,7 @@ class ReportService {
     required DateTime to,
     int limit = 5,
     String? orderBy,
+    String? categoryId,
   }) async {
     final offset = await _storeOffset();
     final (start, end) = _rangeFor(from, to, offset);
@@ -435,6 +512,7 @@ class ReportService {
       'laba' => 'laba',
       _ => 'qty',
     };
+    final categoryFilter = categoryId == null ? '' : 'AND p.category_id = ?';
 
     final rows = await _db.customSelect(
       '''
@@ -446,12 +524,17 @@ class ReportService {
       JOIN transactions t ON t.id = ti.transaction_id
       JOIN products p ON p.id = ti.product_id
       WHERE t.status IN ('paid', 'partial_refund') AND t.deleted_at IS NULL
-        AND t.created_at >= ? AND t.created_at <= ?
+        AND t.created_at >= ? AND t.created_at <= ? $categoryFilter
       GROUP BY ti.product_id, p.nama
       ORDER BY $order DESC
       LIMIT ?
       ''',
-      variables: [_iso(start), _iso(end), Variable.withInt(limit)],
+      variables: [
+        _iso(start),
+        _iso(end),
+        if (categoryId != null) Variable.withString(categoryId),
+        Variable.withInt(limit),
+      ],
     ).get();
 
     return [
@@ -464,6 +547,184 @@ class ReportService {
           laba: row.read<int>('laba'),
         ),
     ];
+  }
+
+  Future<ProductReport> productReport({
+    required DateTime from,
+    required DateTime to,
+    String? categoryId,
+    int topLimit = 20,
+  }) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final top = await topProducts(
+      from: from,
+      to: to,
+      limit: topLimit,
+      categoryId: categoryId,
+    );
+
+    final categoryFilter = categoryId == null ? '' : 'AND p.category_id = ?';
+    final deadRows = await _db.customSelect(
+      '''
+      SELECT p.id AS product_id, p.nama AS nama, p.sku AS sku, p.satuan AS satuan,
+             p.harga_modal AS harga_modal, COALESCE(SUM(sm.qty), 0) AS stok
+      FROM products p
+      LEFT JOIN stock_movements sm ON sm.product_id = p.id
+      WHERE p.deleted_at IS NULL
+        AND p.is_active = 1
+        AND p.tipe != 'bahan'
+        AND p.is_bahan_baku = 0
+        $categoryFilter
+        AND p.id NOT IN (
+          SELECT DISTINCT ti.product_id FROM transaction_items ti
+          JOIN transactions t ON t.id = ti.transaction_id
+          WHERE t.created_at >= ? AND t.created_at <= ?
+            AND t.status IN ('paid', 'partial_refund')
+            AND t.deleted_at IS NULL
+        )
+      GROUP BY p.id, p.nama, p.sku, p.satuan, p.harga_modal
+      ORDER BY p.nama
+      ''',
+      variables: [
+        if (categoryId != null) Variable.withString(categoryId),
+        _iso(start),
+        _iso(end),
+      ],
+    ).get();
+
+    final deadStock = [
+      for (final row in deadRows)
+        DeadStockProduct(
+          productId: row.read<String>('product_id'),
+          nama: row.read<String>('nama'),
+          sku: row.read<String>('sku'),
+          satuan: row.read<String>('satuan'),
+          stok: row.read<int>('stok'),
+          hargaModal: row.read<int>('harga_modal'),
+          nilaiStok: row.read<int>('stok') * row.read<int>('harga_modal'),
+        ),
+    ];
+
+    final soldRows = await _db.customSelect(
+      '''
+      SELECT ti.product_id AS product_id
+      FROM transaction_items ti
+      JOIN transactions t ON t.id = ti.transaction_id
+      JOIN products p ON p.id = ti.product_id
+      WHERE t.status IN ('paid', 'partial_refund') AND t.deleted_at IS NULL
+        AND t.created_at >= ? AND t.created_at <= ? $categoryFilter
+      GROUP BY ti.product_id
+      HAVING SUM(ti.qty - ti.qty_refund) > 0
+      ''',
+      variables: [
+        _iso(start),
+        _iso(end),
+        if (categoryId != null) Variable.withString(categoryId),
+      ],
+    ).get();
+
+    return ProductReport(
+      topProducts: top,
+      deadStock: deadStock,
+      productTerjualCount: soldRows.length,
+      deadStockCount: deadStock.length,
+      deadStockValue: deadStock.fold(0, (sum, product) => sum + product.nilaiStok),
+      from: from,
+      to: to,
+    );
+  }
+
+  Future<String> _taxType() async {
+    final row = await (_db.select(_db.settings)..where((t) => t.key.equals('taxes.tipe')))
+        .getSingleOrNull();
+    return row?.value == 'inclusive' ? 'inclusive' : 'exclusive';
+  }
+
+  Future<TaxReport> taxReport({
+    required DateTime from,
+    required DateTime to,
+    String? groupBy,
+  }) async {
+    final offset = await _storeOffset();
+    final (start, end) = _rangeFor(from, to, offset);
+    final tipe = await _taxType();
+    final inclusive = tipe == 'inclusive';
+
+    final rows = await _db.customSelect(
+      '''
+      SELECT date(datetime(substr(created_at, 1, 19), '$offset hours')) AS hari,
+             COUNT(*) AS trx,
+             COALESCE(SUM(subtotal - diskon_transaksi - CASE WHEN ? = 1 THEN pajak ELSE 0 END), 0) AS dpp,
+             COALESCE(SUM(pajak), 0) AS pajak
+      FROM transactions
+      WHERE status IN ('paid', 'partial_refund')
+        AND deleted_at IS NULL
+        AND created_at >= ? AND created_at <= ?
+      GROUP BY hari
+      ORDER BY hari
+      ''',
+      variables: [
+        Variable.withInt(inclusive ? 1 : 0),
+        _iso(start),
+        _iso(end),
+      ],
+    ).get();
+
+    final daily = [
+      for (final row in rows)
+        TaxRow(
+          periode: DateTime.parse(row.read<String>('hari')),
+          transaksi: row.read<int>('trx'),
+          dpp: row.read<int>('dpp'),
+          pajak: row.read<int>('pajak'),
+        ),
+    ];
+    final grouped = _groupTaxRows(daily, groupBy ?? 'hari');
+    final dppTotal = grouped.fold(0, (sum, row) => sum + row.dpp);
+    final pajakTotal = grouped.fold(0, (sum, row) => sum + row.pajak);
+    final transaksiCount = grouped.fold(0, (sum, row) => sum + row.transaksi);
+
+    return TaxReport(
+      dppTotal: dppTotal,
+      pajakTotal: pajakTotal,
+      transaksiCount: transaksiCount,
+      effectiveRate: dppTotal == 0 ? 0 : pajakTotal * 100 / dppTotal,
+      rows: grouped,
+      from: from,
+      to: to,
+    );
+  }
+
+  List<TaxRow> _groupTaxRows(List<TaxRow> rows, String groupBy) {
+    if (groupBy == 'hari') {
+      return rows;
+    }
+    final map = <String, List<TaxRow>>{};
+    for (final row in rows) {
+      final date = row.periode;
+      final key = groupBy == 'minggu'
+          ? date.subtract(Duration(days: date.weekday - 1)).toIso8601String().substring(0, 10)
+          : '${date.year}-${date.month.toString().padLeft(2, '0')}';
+      map.putIfAbsent(key, () => []).add(row);
+    }
+    final result = <TaxRow>[];
+    for (final entry in map.entries) {
+      final list = entry.value;
+      final periode = groupBy == 'minggu'
+          ? DateTime.parse(entry.key)
+          : DateTime(int.parse(entry.key.split('-')[0]), int.parse(entry.key.split('-')[1]));
+      result.add(
+        TaxRow(
+          periode: periode,
+          transaksi: list.fold(0, (s, r) => s + r.transaksi),
+          dpp: list.fold(0, (s, r) => s + r.dpp),
+          pajak: list.fold(0, (s, r) => s + r.pajak),
+        ),
+      );
+    }
+    result.sort((a, b) => a.periode.compareTo(b.periode));
+    return result;
   }
 
   Future<List<ProductStockCritical>> lowStockProducts({int limit = 10}) async {

@@ -14,6 +14,7 @@ Future<void> runReportExport(
   BuildContext context,
   WidgetRef ref, {
   required String subject,
+  String? filterInfo,
   required Future<File> Function(ExportContext ctx) export,
 }) async {
   showDialog<void>(
@@ -33,6 +34,7 @@ Future<void> runReportExport(
       logoPath: logo?.path,
       dicetakOleh: user?.nama ?? '-',
       dicetakAt: DateTime.now(),
+      filterInfo: filterInfo,
     );
 
     final file = await export(ctx);

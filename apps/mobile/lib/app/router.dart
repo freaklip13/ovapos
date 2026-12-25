@@ -17,10 +17,12 @@ import '../features/reports/ui/by_hour_report_page.dart';
 import '../features/reports/ui/by_payment_report_page.dart';
 import '../features/reports/ui/cash_report_page.dart';
 import '../features/reports/ui/dashboard_page.dart';
+import '../features/reports/ui/product_report_page.dart';
 import '../features/reports/ui/profit_report_page.dart';
 import '../features/reports/ui/report_index_page.dart';
 import '../features/reports/ui/sales_report_page.dart';
 import '../features/reports/ui/stock_report_page.dart';
+import '../features/reports/ui/tax_report_page.dart';
 import '../features/sales/ui/barcode_scanner_page.dart';
 import '../features/sales/ui/payment_page.dart';
 import '../features/sales/ui/receipt_page.dart';
@@ -31,6 +33,7 @@ import '../features/settings/ui/payment_settings_page.dart';
 import '../features/settings/ui/printer_settings_page.dart';
 import '../features/settings/ui/settings_index_page.dart';
 import '../features/settings/ui/store_settings_page.dart';
+import '../features/settings/ui/tax_discount_settings_page.dart';
 import '../features/shift/ui/cash_movement_page.dart';
 import '../features/shift/ui/close_shift_page.dart';
 import '../features/shift/ui/open_shift_page.dart';
@@ -113,6 +116,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/reports/profit', builder: (_, __) => const ProfitReportPage()),
+      GoRoute(path: '/reports/products', builder: (_, __) => const ProductReportPage()),
+      GoRoute(path: '/reports/tax', builder: (_, __) => const TaxReportPage()),
       GoRoute(path: '/reports/stock', builder: (_, __) => const StockReportPage()),
       GoRoute(path: '/reports/cash', builder: (_, __) => const CashReportPage()),
       GoRoute(path: '/reports/by-cashier', builder: (_, __) => const ByCashierReportPage()),
@@ -122,6 +127,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, __) => const SettingsIndexPage()),
       GoRoute(path: '/settings/store', builder: (_, __) => const StoreSettingsPage()),
       GoRoute(path: '/settings/general', builder: (_, __) => const GeneralSettingsPage()),
+      GoRoute(path: '/settings/tax_discount', builder: (_, __) => const TaxDiscountSettingsPage()),
       GoRoute(path: '/settings/backup', builder: (_, __) => const BackupSettingsPage()),
       GoRoute(path: '/shift', builder: (_, __) => const ShiftListPage()),
       GoRoute(path: '/shift/open', builder: (_, __) => const OpenShiftPage()),

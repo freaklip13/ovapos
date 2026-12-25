@@ -875,4 +875,127 @@ class ExportService {
       ],
     );
   }
+
+  Future<File> exportTaxXlsx(TaxReport report, ExportContext ctx) {
+    return _exportWorkbook(
+      fileName: 'laporan-pajak-${_fileStamp(ctx.dicetakAt)}.xlsx',
+      reportTitle: 'LAPORAN PAJAK',
+      ctx: ctx,
+      sheets: [
+        ExportSheet(
+          title: 'Ringkasan',
+          headers: const ['Metrik', 'Nilai'],
+          rows: [
+            ['DPP Total', report.dppTotal],
+            ['Pajak Total', report.pajakTotal],
+            ['Transaksi', report.transaksiCount],
+            ['Effective Rate (%)', report.effectiveRate.toStringAsFixed(2)],
+          ],
+        ),
+        ExportSheet(
+          title: 'Rekap PPN',
+          headers: const ['Periode', 'Transaksi', 'DPP', 'Pajak', 'Rate (%)'],
+          rows: [
+            for (final row in report.rows)
+              [
+                _date(row.periode),
+                row.transaksi,
+                row.dpp,
+                row.pajak,
+                row.rate.toStringAsFixed(2),
+              ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<File> exportTaxPdf(TaxReport report, ExportContext ctx) {
+    return _exportDocument(
+      fileName: 'laporan-pajak-${_fileStamp(ctx.dicetakAt)}.pdf',
+      reportTitle: 'LAPORAN PAJAK',
+      ctx: ctx,
+      sections: [
+        ExportSection(
+          title: 'Ringkasan',
+          headers: const ['Metrik', 'Nilai'],
+          rows: [
+            ['DPP Total', report.dppTotal],
+            ['Pajak Total', report.pajakTotal],
+            ['Transaksi', report.transaksiCount],
+            ['Effective Rate (%)', report.effectiveRate.toStringAsFixed(2)],
+          ],
+        ),
+        ExportSection(
+          title: 'Rekap PPN',
+          headers: const ['Periode', 'Transaksi', 'DPP', 'Pajak', 'Rate (%)'],
+          rows: [
+            for (final row in report.rows)
+              [
+                _date(row.periode),
+                row.transaksi,
+                row.dpp,
+                row.pajak,
+                row.rate.toStringAsFixed(2),
+              ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  String _margin(ProductStat row) =>
+      row.omzet == 0 ? '0.00' : (row.laba * 100 / row.omzet).toStringAsFixed(2);
+
+  Future<File> exportProductXlsx(ProductReport report, ExportContext ctx) {
+    return _exportWorkbook(
+      fileName: 'laporan-produk-${_fileStamp(ctx.dicetakAt)}.xlsx',
+      reportTitle: 'LAPORAN PRODUK',
+      ctx: ctx,
+      sheets: [
+        ExportSheet(
+          title: 'Terlaris',
+          headers: const ['Produk', 'Qty', 'Omzet', 'Laba', 'Margin (%)'],
+          rows: [
+            for (final row in report.topProducts)
+              [row.nama, row.qty, row.omzet, row.laba, _margin(row)],
+          ],
+        ),
+        ExportSheet(
+          title: 'Dead Stock',
+          headers: const ['Produk', 'SKU', 'Stok', 'Harga Modal', 'Nilai Stok'],
+          rows: [
+            for (final row in report.deadStock)
+              [row.nama, row.sku, row.stok, row.hargaModal, row.nilaiStok],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<File> exportProductPdf(ProductReport report, ExportContext ctx) {
+    return _exportDocument(
+      fileName: 'laporan-produk-${_fileStamp(ctx.dicetakAt)}.pdf',
+      reportTitle: 'LAPORAN PRODUK',
+      ctx: ctx,
+      sections: [
+        ExportSection(
+          title: 'Produk Terlaris',
+          headers: const ['Produk', 'Qty', 'Omzet', 'Laba', 'Margin (%)'],
+          rows: [
+            for (final row in report.topProducts)
+              [row.nama, row.qty, row.omzet, row.laba, _margin(row)],
+          ],
+        ),
+        ExportSection(
+          title: 'Tidak Terjual (Dead Stock)',
+          headers: const ['Produk', 'SKU', 'Stok', 'Harga Modal', 'Nilai Stok'],
+          rows: [
+            for (final row in report.deadStock)
+              [row.nama, row.sku, row.stok, row.hargaModal, row.nilaiStok],
+          ],
+        ),
+      ],
+    );
+  }
 }

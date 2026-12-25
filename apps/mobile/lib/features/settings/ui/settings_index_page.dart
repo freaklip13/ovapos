@@ -46,10 +46,8 @@ class SettingsIndexPage extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.percent),
             title: const Text('Pajak & Diskon'),
-            subtitle: const Text('Tersedia di Sesi 4b'),
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Pengaturan pajak & diskon tersedia di Sesi 4b.')),
-            ),
+            subtitle: const Text('PPN, tipe pajak, limit diskon kasir'),
+            onTap: () => context.push('/settings/tax_discount'),
           ),
         ],
       ),

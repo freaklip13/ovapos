@@ -22,6 +22,7 @@ import '../../features/sales/data/checkout_service.dart';
 import '../../features/sales/data/calculation_service.dart';
 import '../../features/sales/data/table_repository.dart';
 import '../../features/settings/data/settings_repository.dart';
+import '../../features/settings/data/tax_discount_settings_service.dart';
 import '../../features/shift/data/shift_repository.dart';
 import '../../features/transactions/data/transaction_number.dart';
 import '../../features/transactions/data/transaction_repository.dart';
@@ -54,6 +55,13 @@ final permissionServiceProvider = Provider<PermissionService>((ref) {
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   return SettingsRepository(ref.watch(databaseProvider));
+});
+
+final taxDiscountSettingsServiceProvider = Provider<TaxDiscountSettingsService>((ref) {
+  return TaxDiscountSettingsService(
+    ref.watch(databaseProvider),
+    ref.watch(settingsRepositoryProvider),
+  );
 });
 
 final productRepositoryProvider = Provider<ProductRepository>((ref) {

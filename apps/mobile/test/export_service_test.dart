@@ -198,4 +198,83 @@ void main() {
       });
     }
   }
+
+  final taxReport = TaxReport(
+    dppTotal: 90000,
+    pajakTotal: 9900,
+    transaksiCount: 1,
+    effectiveRate: 11.0,
+    rows: [
+      TaxRow(periode: DateTime(2026, 12, 23), transaksi: 1, dpp: 90000, pajak: 9900),
+    ],
+    from: DateTime(2026, 12, 23),
+    to: DateTime(2026, 12, 23),
+  );
+  final productReport = ProductReport(
+    topProducts: const [
+      ProductStat(productId: 'p1', nama: 'Kopi', qty: 2, omzet: 40000, laba: 20000),
+    ],
+    deadStock: const [
+      DeadStockProduct(
+        productId: 'p3',
+        nama: 'Roti',
+        sku: 'R-1',
+        satuan: 'pcs',
+        stok: 5,
+        hargaModal: 3000,
+        nilaiStok: 15000,
+      ),
+    ],
+    productTerjualCount: 1,
+    deadStockCount: 1,
+    deadStockValue: 15000,
+    from: DateTime(2026, 12, 23),
+    to: DateTime(2026, 12, 23),
+  );
+
+  test('exportTaxXlsx menghasilkan XLSX valid', () async {
+    final file = await service.exportTaxXlsx(taxReport, ctx);
+    final bytes = await file.readAsBytes();
+    expect(await file.exists(), isTrue);
+    expect(bytes.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+    final excel = Excel.decodeBytes(bytes);
+    expect(excel.tables.keys, containsAll(['Ringkasan', 'Rekap PPN']));
+    final text = excel.tables['Ringkasan']!.rows
+        .expand((row) => row)
+        .whereType<Data>()
+        .map((cell) => cell.value.toString())
+        .join(' ');
+    expect(text, contains('DPP'));
+    expect(text, contains('90000'));
+  });
+
+  test('exportTaxPdf menghasilkan PDF valid', () async {
+    final file = await service.exportTaxPdf(taxReport, ctx);
+    final bytes = await file.readAsBytes();
+    expect(String.fromCharCodes(bytes.sublist(0, 4)), '%PDF');
+    expect(bytes.length, greaterThan(1000));
+  });
+
+  test('exportProductXlsx menghasilkan 2 sheet Terlaris dan Dead Stock', () async {
+    final file = await service.exportProductXlsx(productReport, ctx);
+    final bytes = await file.readAsBytes();
+    expect(bytes.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+    final excel = Excel.decodeBytes(bytes);
+    expect(excel.tables.keys.length, 2);
+    expect(excel.tables.keys, containsAll(['Terlaris', 'Dead Stock']));
+    final deadText = excel.tables['Dead Stock']!.rows
+        .expand((row) => row)
+        .whereType<Data>()
+        .map((cell) => cell.value.toString())
+        .join(' ');
+    expect(deadText, contains('Roti'));
+    expect(deadText, contains('15000'));
+  });
+
+  test('exportProductPdf menghasilkan PDF valid', () async {
+    final file = await service.exportProductPdf(productReport, ctx);
+    final bytes = await file.readAsBytes();
+    expect(String.fromCharCodes(bytes.sublist(0, 4)), '%PDF');
+    expect(bytes.length, greaterThan(1000));
+  });
 }
