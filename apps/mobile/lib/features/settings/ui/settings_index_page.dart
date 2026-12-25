@@ -9,6 +9,7 @@ class SettingsIndexPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 16),
         children: [
           ListTile(
             leading: const Icon(Icons.storefront),

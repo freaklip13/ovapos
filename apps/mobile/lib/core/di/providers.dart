@@ -14,6 +14,7 @@ import '../../features/printing/data/escpos_service.dart';
 import '../../features/printing/data/print_job_service.dart';
 import '../../features/printing/data/print_service.dart';
 import '../../features/printing/data/printer_transport.dart';
+import '../../features/products/data/bom_service.dart';
 import '../../features/products/data/product_repository.dart';
 import '../../features/reports/data/export_service.dart';
 import '../../features/reports/data/report_service.dart';
@@ -57,6 +58,10 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 
 final productRepositoryProvider = Provider<ProductRepository>((ref) {
   return ProductRepository(ref.watch(databaseProvider));
+});
+
+final bomServiceProvider = Provider<BomService>((ref) {
+  return BomService(ref.watch(databaseProvider));
 });
 
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {

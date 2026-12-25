@@ -35,6 +35,7 @@ class CheckoutService {
     CalculationConfig config = const CalculationConfig(),
     int memberDiskonPersen = 0,
     bool allowDiscountAboveLimit = false,
+    bool allowInsufficientBahan = false,
     bool enqueueStruk = true,
     bool enqueueKitchen = false,
   }) async {
@@ -106,6 +107,68 @@ class CheckoutService {
     final now = DateTime.now().toUtc().toIso8601String();
 
     return _db.transaction(() async {
+      // BOM: hitung kebutuhan bahan baku dan validasi stok lebih dulu.
+      final neededBahan = <String, int>{};
+      final itemQtyByProduct = <String, int>{};
+      for (final item in cart.items) {
+        itemQtyByProduct.update(item.productId, (v) => v + item.qty, ifAbsent: () => item.qty);
+      }
+      if (itemQtyByProduct.isNotEmpty) {
+        final recipes = await (_db.select(_db.productRecipes)
+              ..where((t) =>
+                  t.productId.isIn(itemQtyByProduct.keys.toList()) & t.variantId.isNull()))
+            .get();
+        for (final recipe in recipes) {
+          final itemQty = itemQtyByProduct[recipe.productId] ?? 0;
+          if (itemQty <= 0) {
+            continue;
+          }
+          neededBahan.update(
+            recipe.bahanId,
+            (v) => v + recipe.qty * itemQty,
+            ifAbsent: () => recipe.qty * itemQty,
+          );
+        }
+      }
+      final insufficient = <String>[];
+      if (neededBahan.isNotEmpty) {
+        final bahanRows = await (_db.select(_db.products)
+              ..where((t) => t.id.isIn(neededBahan.keys.toList())))
+            .get();
+        final bahanById = {for (final b in bahanRows) b.id: b};
+        final policyRow = await (_db.select(_db.settings)
+              ..where((t) => t.key.equals('bom.insufficient_policy')))
+            .getSingleOrNull();
+        final policy = policyRow?.value ?? 'tolak';
+        for (final entry in neededBahan.entries) {
+          final bahan = bahanById[entry.key];
+          if (bahan == null || !bahan.trackStock) {
+            continue;
+          }
+          final stock = await _currentStock(entry.key);
+          if (stock < entry.value) {
+            insufficient.add(
+              '${bahan.nama} (butuh ${entry.value} ${bahan.satuan}, sisa $stock ${bahan.satuan})',
+            );
+          }
+        }
+        if (insufficient.isNotEmpty) {
+          if (policy == 'peringatan') {
+            if (!allowInsufficientBahan) {
+              throw CheckoutException(
+                'Stok bahan akan minus: ${insufficient.join('; ')}. Lanjutkan?',
+                code: 'bahan_insufficient_warning',
+              );
+            }
+          } else {
+            throw CheckoutException(
+              'Bahan habis: ${insufficient.join('; ')}.',
+              code: 'bahan_insufficient',
+            );
+          }
+        }
+      }
+
       final nomor = await _numberService.nextNumber(_db);
 
       if (cart.voucherKode != null) {
@@ -212,6 +275,45 @@ class CheckoutService {
             );
       }
 
+      // BOM: potong stok bahan baku dalam transaksi DB yang sama.
+      for (final entry in neededBahan.entries) {
+        final bahan = await (_db.select(_db.products)
+              ..where((t) => t.id.equals(entry.key)))
+            .getSingleOrNull();
+        if (bahan == null || !bahan.trackStock) {
+          continue;
+        }
+        final before = await _currentStock(entry.key);
+        await _db.into(_db.stockMovements).insert(
+              StockMovementsCompanion.insert(
+                productId: entry.key,
+                tipe: 'bahan_baku_terpakai',
+                qty: -entry.value,
+                qtySebelum: before,
+                qtySesudah: before - entry.value,
+                referensiTipe: const Value('transaction'),
+                referensiId: Value(transactionId),
+                userId: Value(kasirId),
+                catatan: Value('Pemakaian bahan $nomor'),
+              ),
+            );
+      }
+
+      if (insufficient.isNotEmpty) {
+        await _db.into(_db.auditLogs).insert(
+              AuditLogsCompanion.insert(
+                userId: Value(kasirId),
+                aksi: 'bom.insufficient_override',
+                entitas: 'transactions',
+                entitasId: transactionId,
+                dataSesudah: Value(jsonEncode({'bahan': insufficient})),
+                reason: const Value('Konfirmasi stok bahan minus'),
+                perangkat: 'unknown',
+                createdAt: Value(now),
+              ),
+            );
+      }
+
       if (cart.tipeOrder == 'dine_in' && cart.mejaId != null) {
         final table = await (_db.select(_db.diningTables)
               ..where((t) => t.id.equals(cart.mejaId!)))
@@ -249,6 +351,15 @@ class CheckoutService {
 
       return (_db.select(_db.transactions)..where((t) => t.id.equals(transactionId))).getSingle();
     });
+  }
+
+  Future<int> _currentStock(String productId) async {
+    final sum = _db.stockMovements.qty.sum();
+    final query = _db.selectOnly(_db.stockMovements)
+      ..addColumns([sum])
+      ..where(_db.stockMovements.productId.equals(productId));
+    final row = await query.getSingle();
+    return row.read(sum) ?? 0;
   }
 
   /// Kompatibilitas: pembayaran tunggal tunai.

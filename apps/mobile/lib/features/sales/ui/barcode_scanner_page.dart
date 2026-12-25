@@ -48,6 +48,15 @@ class _BarcodeScannerPageState extends ConsumerState<BarcodeScannerPage> {
       _handled = false;
       return;
     }
+    if (product.tipe == 'bahan' || product.isBahanBaku) {
+      HapticFeedback.heavyImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${product.nama} adalah bahan baku dan tidak dijual langsung.')),
+      );
+      await Future<void>.delayed(const Duration(seconds: 1));
+      _handled = false;
+      return;
+    }
 
     final notifier = ref.read(cartProvider.notifier);
     final result = await notifier.addProduct(product);

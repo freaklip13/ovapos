@@ -50,7 +50,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     setState(() => _loading = true);
     final productRepo = ref.read(productRepositoryProvider);
     final results = await Future.wait([
-      productRepo.list(search: _search, categoryId: _categoryId),
+      productRepo.list(search: _search, categoryId: _categoryId, excludeBahan: true),
       ref.read(categoryRepositoryProvider).list(),
       productRepo.stockByProduct(),
     ]);

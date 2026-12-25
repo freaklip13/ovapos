@@ -193,6 +193,57 @@ class RefundService {
                 ),
               );
         }
+
+        // BOM: kembalikan stok bahan baku proporsional item yang diretur.
+        final neededBahan = <String, int>{};
+        for (final input in items) {
+          final item = byId[input.transactionItemId]!;
+          var recipes = await (_db.select(_db.productRecipes)
+                ..where((r) =>
+                    r.productId.equals(item.productId) &
+                    (item.variantId == null
+                        ? r.variantId.isNull()
+                        : r.variantId.equals(item.variantId!))))
+              .get();
+          if (recipes.isEmpty && item.variantId != null) {
+            recipes = await (_db.select(_db.productRecipes)
+                  ..where((r) => r.productId.equals(item.productId) & r.variantId.isNull()))
+                .get();
+          }
+          for (final recipe in recipes) {
+            neededBahan.update(
+              recipe.bahanId,
+              (v) => v + recipe.qty * input.qty,
+              ifAbsent: () => recipe.qty * input.qty,
+            );
+          }
+        }
+        for (final entry in neededBahan.entries) {
+          final bahan = await (_db.select(_db.products)
+                ..where((t) => t.id.equals(entry.key)))
+              .getSingleOrNull();
+          if (bahan == null || !bahan.trackStock) {
+            continue;
+          }
+          final sum = _db.stockMovements.qty.sum();
+          final stockQuery = _db.selectOnly(_db.stockMovements)
+            ..addColumns([sum])
+            ..where(_db.stockMovements.productId.equals(entry.key));
+          final before = (await stockQuery.getSingle()).read(sum) ?? 0;
+          await _db.into(_db.stockMovements).insert(
+                StockMovementsCompanion.insert(
+                  productId: entry.key,
+                  tipe: 'retur_pelanggan',
+                  qty: entry.value,
+                  qtySebelum: before,
+                  qtySesudah: before + entry.value,
+                  referensiTipe: const Value('refund'),
+                  referensiId: Value(refundId),
+                  userId: Value(userId),
+                  catatan: Value('Refund bahan ${tx.nomor}'),
+                ),
+              );
+        }
       }
 
       final newStatus = isFull ? 'refund' : 'partial_refund';

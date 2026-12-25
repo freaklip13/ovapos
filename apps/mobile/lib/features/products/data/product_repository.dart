@@ -12,6 +12,7 @@ class ProductRepository {
 
   Future<List<Product>> list({
     bool activeOnly = true,
+    bool excludeBahan = false,
     String? search,
     String? categoryId,
     bool noCategory = false,
@@ -19,6 +20,9 @@ class ProductRepository {
     final query = _db.select(_db.products);
     if (activeOnly) {
       query.where((t) => t.deletedAt.isNull());
+    }
+    if (excludeBahan) {
+      query.where((t) => t.tipe.equals('bahan').not() & t.isBahanBaku.equals(false));
     }
     final keyword = search?.trim();
     if (keyword != null && keyword.isNotEmpty) {

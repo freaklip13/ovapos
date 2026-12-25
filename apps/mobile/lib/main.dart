@@ -72,6 +72,17 @@ class _OvaPosAppState extends ConsumerState<OvaPosApp> {
         title: 'OvaPOS',
         theme: buildAppTheme(),
         routerConfig: router,
+        builder: (context, child) {
+          // Edge-to-edge Android: pastikan seluruh halaman, dialog, bottom
+          // sheet, dan SnackBar tidak tertutup navigation bar sistem.
+          return ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: SafeArea(
+              top: false,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          );
+        },
       ),
     );
   }

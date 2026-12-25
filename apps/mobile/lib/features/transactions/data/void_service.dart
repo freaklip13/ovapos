@@ -80,6 +80,35 @@ class VoidService {
             );
       }
 
+      // BOM: kembalikan bahan baku yang terpotong saat transaksi.
+      final consumedBahan = await (_db.select(_db.stockMovements)
+            ..where((m) =>
+                m.referensiTipe.equals('transaction') &
+                m.referensiId.equals(transactionId) &
+                m.tipe.equals('bahan_baku_terpakai')))
+          .get();
+      for (final movement in consumedBahan) {
+        if (movement.qty >= 0) {
+          continue;
+        }
+        final restoreQty = -movement.qty;
+        final before = await _currentStock(movement.productId);
+        await _db.into(_db.stockMovements).insert(
+              StockMovementsCompanion.insert(
+                productId: movement.productId,
+                variantId: Value(movement.variantId),
+                tipe: 'void',
+                qty: restoreQty,
+                qtySebelum: before,
+                qtySesudah: before + restoreQty,
+                referensiTipe: const Value('transaction'),
+                referensiId: Value(transactionId),
+                userId: Value(userId),
+                catatan: Value('Void bahan ${tx.nomor}'),
+              ),
+            );
+      }
+
       final voucherKode = _voucherKode(tx.diskonDetail);
       if (voucherKode != null) {
         final voucher = await (_db.select(_db.vouchers)
@@ -146,6 +175,15 @@ class VoidService {
 
       return (_db.select(_db.transactions)..where((t) => t.id.equals(transactionId))).getSingle();
     });
+  }
+
+  Future<int> _currentStock(String productId) async {
+    final sum = _db.stockMovements.qty.sum();
+    final query = _db.selectOnly(_db.stockMovements)
+      ..addColumns([sum])
+      ..where(_db.stockMovements.productId.equals(productId));
+    final row = await query.getSingle();
+    return row.read(sum) ?? 0;
   }
 
   String? _voucherKode(String? diskonDetail) {

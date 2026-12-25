@@ -11,7 +11,18 @@ import '../../../core/di/providers.dart';
 import '../../../core/utils/id.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../../auth/state/session_notifier.dart';
+import '../data/bom_service.dart';
 import 'widgets/product_image.dart';
+
+class _RecipeDraft {
+  _RecipeDraft({this.bahanId, int qty = 1})
+      : qty = TextEditingController(text: qty.toString());
+
+  String? bahanId;
+  final TextEditingController qty;
+
+  void dispose() => qty.dispose();
+}
 
 class ProductFormPage extends ConsumerStatefulWidget {
   const ProductFormPage({super.key, this.productId});
@@ -34,11 +45,13 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   final _stokMinimum = TextEditingController(text: '0');
 
   List<Category> _categories = const [];
+  List<Product> _bahanList = const [];
+  final List<_RecipeDraft> _recipes = [];
   String? _categoryId;
   String _tipe = 'retail';
   bool _trackStock = true;
   bool _isActive = true;
-  bool _loading = false;
+  bool _loading = true;
   bool _saving = false;
   String? _error;
 
@@ -48,14 +61,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   int _currentStock = 0;
 
   bool get _isEdit => widget.productId != null;
+  bool get _isBahan => _tipe == 'bahan';
 
   @override
   void initState() {
     super.initState();
-    _loadCategories();
-    if (_isEdit) {
-      _loadProduct();
-    }
+    _loadAll();
   }
 
   @override
@@ -63,40 +74,64 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     for (final c in [_nama, _sku, _barcode, _satuan, _hargaJual, _hargaModal, _stokAwal, _stokMinimum]) {
       c.dispose();
     }
+    for (final draft in _recipes) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _loadCategories() async {
-    final rows = await ref.read(categoryRepositoryProvider).list();
-    if (mounted) {
-      setState(() => _categories = rows);
-    }
-  }
-
-  Future<void> _loadProduct() async {
+  Future<void> _loadAll() async {
     setState(() => _loading = true);
-    final repo = ref.read(productRepositoryProvider);
-    final product = await repo.getById(widget.productId!);
-    final stock = await repo.currentStock(widget.productId!);
+    final productRepo = ref.read(productRepositoryProvider);
+    final results = await Future.wait([
+      ref.read(categoryRepositoryProvider).list(),
+      productRepo.list(),
+    ]);
+    final categories = results[0] as List<Category>;
+    final allProducts = results[1] as List<Product>;
+    final bahanList = allProducts
+        .where((p) => p.tipe == 'bahan' || p.isBahanBaku)
+        .toList();
+
+    Product? product;
+    int stock = 0;
+    List<RecipeLine> lines = const [];
+    if (_isEdit) {
+      product = await productRepo.getById(widget.productId!);
+      stock = await productRepo.currentStock(widget.productId!);
+      lines = await ref.read(bomServiceProvider).getRecipeLines(widget.productId!);
+    }
     if (!mounted) {
       return;
     }
-    if (product != null) {
-      _nama.text = product.nama;
-      _sku.text = product.sku;
-      _barcode.text = product.barcode ?? '';
-      _satuan.text = product.satuan;
-      _hargaJual.text = product.hargaJual.toString();
-      _hargaModal.text = product.hargaModal.toString();
-      _stokMinimum.text = product.stokMinimum.toString();
-      _categoryId = product.categoryId;
-      _tipe = product.tipe;
-      _trackStock = product.trackStock;
-      _isActive = product.isActive;
-      _existingImagePath = product.gambarPath;
+    setState(() {
+      _categories = categories;
+      _bahanList = bahanList;
       _currentStock = stock;
-    }
-    setState(() => _loading = false);
+      if (product != null) {
+        _nama.text = product.nama;
+        _sku.text = product.sku;
+        _barcode.text = product.barcode ?? '';
+        _satuan.text = product.satuan;
+        _hargaJual.text = product.hargaJual.toString();
+        _hargaModal.text = product.hargaModal.toString();
+        _stokMinimum.text = product.stokMinimum.toString();
+        _categoryId = product.categoryId;
+        _tipe = product.tipe == 'bahan' || product.isBahanBaku ? 'bahan' : product.tipe;
+        _trackStock = product.trackStock;
+        _isActive = product.isActive;
+        _existingImagePath = product.gambarPath;
+      }
+      for (final draft in _recipes) {
+        draft.dispose();
+      }
+      _recipes
+        ..clear()
+        ..addAll([
+          for (final line in lines) _RecipeDraft(bahanId: line.bahanId, qty: line.qty),
+        ]);
+      _loading = false;
+    });
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -150,6 +185,57 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     );
   }
 
+  void _onTipeChanged(String? value) {
+    final next = value ?? 'retail';
+    setState(() {
+      _tipe = next;
+      if (next == 'bahan') {
+        _hargaJual.text = '0';
+        _trackStock = true;
+        final satuan = _satuan.text.trim();
+        if (satuan.isEmpty || satuan == 'pcs') {
+          _satuan.text = 'gram';
+        }
+        for (final draft in _recipes) {
+          draft.dispose();
+        }
+        _recipes.clear();
+      }
+    });
+  }
+
+  void _addRecipe() {
+    setState(() => _recipes.add(_RecipeDraft()));
+  }
+
+  void _removeRecipe(int index) {
+    setState(() {
+      _recipes.removeAt(index).dispose();
+    });
+  }
+
+  int get _recipeHpp {
+    var total = 0;
+    for (final draft in _recipes) {
+      final bahanId = draft.bahanId;
+      if (bahanId == null) {
+        continue;
+      }
+      final qty = int.tryParse(draft.qty.text.trim()) ?? 0;
+      Product? bahan;
+      for (final item in _bahanList) {
+        if (item.id == bahanId) {
+          bahan = item;
+          break;
+        }
+      }
+      if (bahan != null) {
+        total += qty * bahan.hargaModal;
+      }
+    }
+    return total;
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
@@ -158,6 +244,29 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       _saving = true;
       _error = null;
     });
+
+    // Validasi resep/BOM.
+    final recipeInputs = <RecipeInput>[];
+    if (!_isBahan) {
+      final seen = <String>{};
+      for (final draft in _recipes) {
+        final bahanId = draft.bahanId;
+        if (bahanId == null) {
+          _fail('Pilih bahan untuk setiap baris resep atau hapus baris tersebut.');
+          return;
+        }
+        final qty = int.tryParse(draft.qty.text.trim());
+        if (qty == null || qty <= 0) {
+          _fail('Qty bahan harus angka lebih dari 0.');
+          return;
+        }
+        if (!seen.add(bahanId)) {
+          _fail('Bahan yang sama dipilih lebih dari sekali.');
+          return;
+        }
+        recipeInputs.add(RecipeInput(bahanId: bahanId, qty: qty));
+      }
+    }
 
     final repo = ref.read(productRepositoryProvider);
     final sku = _sku.text.trim();
@@ -173,6 +282,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
     final imageService = ref.read(imageServiceProvider);
     final userId = ref.read(sessionProvider).user?.id;
+    final bomService = ref.read(bomServiceProvider);
 
     try {
       if (_isEdit) {
@@ -184,10 +294,13 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           await imageService.deleteProductImage(_existingImagePath);
           imagePath = null;
         }
-        await repo.update(
-          widget.productId!,
-          _companion(gambarPath: imagePath),
-        );
+        await ref.read(databaseProvider).transaction(() async {
+          await repo.update(
+            widget.productId!,
+            _companion(gambarPath: imagePath),
+          );
+          await bomService.replaceRecipes(widget.productId!, _isBahan ? const [] : recipeInputs);
+        });
       } else {
         final id = newId();
         String? imagePath;
@@ -211,6 +324,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               userId: userId,
             );
           }
+          await bomService.replaceRecipes(id, _isBahan ? const [] : recipeInputs);
         });
       }
 
@@ -226,6 +340,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   ProductsCompanion _companion({String? gambarPath}) {
     final barcode = _barcode.text.trim();
+    final satuan = _satuan.text.trim().isEmpty ? 'pcs' : _satuan.text.trim();
     return ProductsCompanion.insert(
       id: const Value.absent(),
       nama: _nama.text.trim(),
@@ -233,13 +348,14 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       barcode: Value(barcode.isEmpty ? null : barcode),
       categoryId: Value(_categoryId),
       tipe: Value(_tipe),
-      satuan: Value(_satuan.text.trim().isEmpty ? 'pcs' : _satuan.text.trim()),
-      hargaJual: Value(int.tryParse(_hargaJual.text.trim()) ?? 0),
+      satuan: Value(satuan),
+      hargaJual: Value(_isBahan ? 0 : (int.tryParse(_hargaJual.text.trim()) ?? 0)),
       hargaModal: Value(int.tryParse(_hargaModal.text.trim()) ?? 0),
       trackStock: Value(_trackStock),
       stokMinimum: Value(int.tryParse(_stokMinimum.text.trim()) ?? 0),
       gambarPath: Value(gambarPath),
       isActive: Value(_isActive),
+      isBahanBaku: Value(_isBahan),
     );
   }
 
@@ -255,6 +371,8 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final hppLabel =
+        'Harga Modal / HPP per ${_satuan.text.trim().isEmpty ? 'satuan' : _satuan.text.trim()}';
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit Produk' : 'Tambah Produk')),
       body: _loading
@@ -332,25 +450,61 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                       DropdownMenuItem(value: 'layanan', child: Text('Layanan')),
                       DropdownMenuItem(value: 'bahan', child: Text('Bahan Baku')),
                     ],
-                    onChanged: (value) => setState(() => _tipe = value ?? 'retail'),
+                    onChanged: _onTipeChanged,
                   ),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _satuan,
                     maxLength: 20,
-                    decoration: const InputDecoration(labelText: 'Satuan', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                      labelText: 'Satuan',
+                      helperText: _isBahan ? 'Disarankan gram, ml, atau pcs.' : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
                   const Divider(height: 32),
-                  _moneyField(_hargaJual, 'Harga Jual'),
+                  if (_isBahan)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_outline, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Bahan baku digunakan untuk resep/BOM dan tidak dijual langsung. '
+                              'Harga jual diset 0 dan produk tidak muncul di katalog kasir.',
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    _moneyField(_hargaJual, 'Harga Jual'),
                   const SizedBox(height: 8),
-                  _moneyField(_hargaModal, 'Harga Modal / HPP'),
+                  _moneyField(_hargaModal, hppLabel),
                   const Divider(height: 32),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Lacak stok'),
-                    value: _trackStock,
-                    onChanged: (value) => setState(() => _trackStock = value),
-                  ),
+                  if (_isBahan)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Lacak stok'),
+                      subtitle: const Text('Bahan baku wajib dilacak stoknya.'),
+                      value: _trackStock,
+                      onChanged: (value) => setState(() => _trackStock = value),
+                    )
+                  else
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Lacak stok'),
+                      value: _trackStock,
+                      onChanged: (value) => setState(() => _trackStock = value),
+                    ),
                   if (_trackStock && !_isEdit) ...[
                     TextFormField(
                       controller: _stokAwal,
@@ -376,6 +530,10 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: const InputDecoration(labelText: 'Stok minimum', border: OutlineInputBorder()),
                   ),
+                  if (!_isBahan) ...[
+                    const Divider(height: 32),
+                    _buildResepSection(),
+                  ],
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Aktif'),
@@ -406,6 +564,120 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     );
   }
 
+  Widget _buildResepSection() {
+    final totalHpp = _recipeHpp;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Resep / Bahan Baku (BOM)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Opsional. Stok bahan baku dipotong otomatis saat produk terjual.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        if (_bahanList.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text('Belum ada bahan baku. Buat produk dengan tipe "Bahan Baku" terlebih dahulu.'),
+          ),
+        for (var i = 0; i < _recipes.length; i++) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: DropdownButtonFormField<String>(
+                    value: _bahanList.any((b) => b.id == _recipes[i].bahanId)
+                        ? _recipes[i].bahanId
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Bahan',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      for (final bahan in _bahanList)
+                        DropdownMenuItem(
+                          value: bahan.id,
+                          child: Text('${bahan.nama} (${bahan.satuan})', overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _recipes[i].bahanId = value),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: TextFormField(
+                    controller: _recipes[i].qty,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(
+                      labelText: 'Qty',
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                      suffixText: _satuanForBahan(_recipes[i].bahanId),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Hapus bahan',
+                  onPressed: () => _removeRecipe(i),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ),
+        ],
+        OutlinedButton.icon(
+          onPressed: _bahanList.isEmpty ? null : _addRecipe,
+          icon: const Icon(Icons.add),
+          label: const Text('Tambah Bahan'),
+        ),
+        if (_recipes.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Estimasi HPP resep: ${formatRupiah(totalHpp)}',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+              if (totalHpp > 0)
+                TextButton(
+                  onPressed: () {
+                    setState(() => _hargaModal.text = totalHpp.toString());
+                  },
+                  child: const Text('Pakai ke Harga Modal'),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _satuanForBahan(String? bahanId) {
+    if (bahanId == null) {
+      return '';
+    }
+    for (final bahan in _bahanList) {
+      if (bahan.id == bahanId) {
+        return bahan.satuan;
+      }
+    }
+    return '';
+  }
+
   Widget _moneyField(TextEditingController controller, String label) {
     final value = int.tryParse(controller.text.trim()) ?? 0;
     return Column(
@@ -420,7 +692,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           validator: (v) {
             final n = int.tryParse(v?.trim() ?? '');
             if (n == null || n < 0) {
-              return 'Harus angka ≥ 0.';
+              return 'Harus angka >= 0.';
             }
             return null;
           },

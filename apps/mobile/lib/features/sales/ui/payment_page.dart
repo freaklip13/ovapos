@@ -157,7 +157,11 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     );
   }
 
-  Future<void> _finish(int total, CalculationConfig config) async {
+  Future<void> _finish(
+    int total,
+    CalculationConfig config, {
+    bool allowInsufficientBahan = false,
+  }) async {
     final session = ref.read(sessionProvider);
     final user = session.user;
     if (user == null) {
@@ -183,12 +187,37 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
         shiftId: shift.id,
         config: config,
         allowDiscountAboveLimit: session.roleName == 'manager' || session.roleName == 'owner',
+        allowInsufficientBahan: allowInsufficientBahan,
       );
       ref.read(cartProvider.notifier).clear();
       if (mounted) {
         context.pushReplacement('/sales/receipt/${tx.id}');
       }
     } on CheckoutException catch (e) {
+      if (mounted && e.code == 'bahan_insufficient_warning' && !allowInsufficientBahan) {
+        setState(() => _loading = false);
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Stok bahan akan minus'),
+            content: Text(e.message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Lanjutkan'),
+              ),
+            ],
+          ),
+        );
+        if (ok == true && mounted) {
+          await _finish(total, config, allowInsufficientBahan: true);
+        }
+        return;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
       }
