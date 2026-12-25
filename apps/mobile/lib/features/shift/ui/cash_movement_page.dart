@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -117,8 +118,8 @@ class _CashMovementPageState extends ConsumerState<CashMovementPage> {
           const SizedBox(height: 8),
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'masuk', label: Text('Masuk'), icon: Icon(Icons.add)),
-              ButtonSegment(value: 'keluar', label: Text('Keluar'), icon: Icon(Icons.remove)),
+              ButtonSegment(value: 'masuk', label: Text('Masuk'), icon: Icon(CupertinoIcons.add)),
+              ButtonSegment(value: 'keluar', label: Text('Keluar'), icon: Icon(CupertinoIcons.minus)),
             ],
             selected: {_tipe},
             onSelectionChanged: (value) => setState(() {

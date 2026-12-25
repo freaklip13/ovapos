@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -145,13 +146,13 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
         actions: [
           IconButton(
             tooltip: _grid ? 'Tampilan list' : 'Tampilan grid',
-            icon: Icon(_grid ? Icons.view_list : Icons.grid_view),
+            icon: Icon(_grid ? CupertinoIcons.list_bullet : CupertinoIcons.square_grid_2x2),
             onPressed: _toggleView,
           ),
           if (canCreate)
             IconButton(
               tooltip: 'Tambah produk',
-              icon: const Icon(Icons.add),
+              icon: const Icon(CupertinoIcons.add),
               onPressed: () => _open('/products/new'),
             ),
         ],
@@ -164,7 +165,7 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
               onChanged: _onSearch,
               decoration: const InputDecoration(
                 hintText: 'Cari nama, SKU, atau barcode',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(CupertinoIcons.search),
                 border: OutlineInputBorder(),
               ),
             ),

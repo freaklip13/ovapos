@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -73,7 +74,7 @@ class _StockReportPageState extends ConsumerState<StockReportPage> {
           actions: [
             if (canExport && data != null) ...[
               IconButton(
-                icon: const Icon(Icons.table_view),
+                icon: const Icon(CupertinoIcons.table),
                 onPressed: () => runReportExport(
                   context,
                   ref,
@@ -82,7 +83,7 @@ class _StockReportPageState extends ConsumerState<StockReportPage> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.picture_as_pdf),
+                icon: const Icon(CupertinoIcons.doc_text),
                 onPressed: () => runReportExport(
                   context,
                   ref,
@@ -143,7 +144,7 @@ class _StockReportPageState extends ConsumerState<StockReportPage> {
                             SummaryCard(
                               label: 'Nilai Stok Total',
                               value: formatRupiah(data?.nilaiStokTotal ?? 0),
-                              icon: Icons.inventory,
+                              icon: CupertinoIcons.cube_box,
                             ),
                             const SizedBox(height: 12),
                             ReportTable(

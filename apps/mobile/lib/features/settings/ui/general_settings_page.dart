@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,7 +71,7 @@ class _GeneralSettingsPageState extends ConsumerState<GeneralSettingsPage> {
       appBar: AppBar(
         title: const Text('Pengaturan Umum'),
         actions: [
-          IconButton(onPressed: _save, icon: const Icon(Icons.save)),
+          IconButton(onPressed: _save, icon: const Icon(CupertinoIcons.check_mark)),
         ],
       ),
       body: _loading

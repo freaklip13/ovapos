@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
@@ -24,7 +25,7 @@ class ProductImage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (path == null || path!.isEmpty) {
-      return Icon(Icons.inventory_2_outlined, size: iconSize);
+      return Icon(CupertinoIcons.cube_box, size: iconSize);
     }
     return FutureBuilder<File?>(
       future: ref.watch(imageServiceProvider).resolveImage(path),
@@ -38,7 +39,8 @@ class ProductImage extends ConsumerWidget {
         }
         final file = snapshot.data;
         if (file == null) {
-          return Icon(Icons.broken_image_outlined, size: iconSize);
+          // Tidak ada ikon broken image di Cupertino; pakai photo terdekat.
+          return Icon(CupertinoIcons.photo, size: iconSize);
         }
         return Image.file(file, width: width, height: height, fit: fit);
       },

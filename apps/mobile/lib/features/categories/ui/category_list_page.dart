@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,7 +89,7 @@ class _CategoryListPageState extends ConsumerState<CategoryListPage> {
                   await _load();
                 }
               },
-              icon: const Icon(Icons.add),
+              icon: const Icon(CupertinoIcons.add),
               label: const Text('Kategori'),
             )
           : null,
@@ -100,7 +101,7 @@ class _CategoryListPageState extends ConsumerState<CategoryListPage> {
               onChanged: (value) => setState(() => _search = value),
               decoration: const InputDecoration(
                 hintText: 'Cari kategori',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(CupertinoIcons.search),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -134,7 +135,7 @@ class _CategoryListPageState extends ConsumerState<CategoryListPage> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
-                                            icon: const Icon(Icons.edit),
+                                            icon: const Icon(CupertinoIcons.pencil),
                                             onPressed: () async {
                                               final changed =
                                                   await context.push<bool>('/categories/edit/${category.id}');
@@ -144,7 +145,7 @@ class _CategoryListPageState extends ConsumerState<CategoryListPage> {
                                             },
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.delete_outline),
+                                            icon: const Icon(CupertinoIcons.delete),
                                             onPressed: () => _delete(category),
                                           ),
                                         ],

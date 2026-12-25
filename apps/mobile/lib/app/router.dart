@@ -24,6 +24,7 @@ import '../features/reports/ui/sales_report_page.dart';
 import '../features/reports/ui/stock_report_page.dart';
 import '../features/reports/ui/tax_report_page.dart';
 import '../features/sales/ui/barcode_scanner_page.dart';
+import '../features/sales/ui/cart_page.dart';
 import '../features/sales/ui/payment_page.dart';
 import '../features/sales/ui/receipt_page.dart';
 import '../features/sales/ui/sales_page.dart';
@@ -80,6 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ProductDetailPage(productId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/sales', builder: (_, __) => const SalesPage()),
+      GoRoute(path: '/sales/cart', builder: (_, __) => const CartPage()),
       GoRoute(path: '/sales/scan', builder: (_, __) => const BarcodeScannerPage()),
       GoRoute(path: '/sales/payment', builder: (_, __) => const PaymentPage()),
       GoRoute(

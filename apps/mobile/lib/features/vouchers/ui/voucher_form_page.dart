@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -245,7 +246,7 @@ class _VoucherFormPageState extends ConsumerState<VoucherFormPage> {
                     title: const Text('Mulai berlaku'),
                     subtitle: Text(_dateLabel(_mulai)),
                     trailing: IconButton(
-                      icon: const Icon(Icons.calendar_month),
+                      icon: const Icon(CupertinoIcons.calendar),
                       onPressed: () async {
                         final picked = await _pickDate(_mulai);
                         if (picked != null) setState(() => _mulai = picked);
@@ -257,7 +258,7 @@ class _VoucherFormPageState extends ConsumerState<VoucherFormPage> {
                     title: const Text('Berakhir'),
                     subtitle: Text(_dateLabel(_selesai)),
                     trailing: IconButton(
-                      icon: const Icon(Icons.calendar_month),
+                      icon: const Icon(CupertinoIcons.calendar),
                       onPressed: () async {
                         final picked = await _pickDate(_selesai);
                         if (picked != null) setState(() => _selesai = picked);

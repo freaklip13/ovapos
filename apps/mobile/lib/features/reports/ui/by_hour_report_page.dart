@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
@@ -66,7 +67,7 @@ class _ByHourReportPageState extends ConsumerState<ByHourReportPage> {
         actions: [
           if (canExport) ...[
             IconButton(
-              icon: const Icon(Icons.table_view),
+              icon: const Icon(CupertinoIcons.table),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -75,7 +76,7 @@ class _ByHourReportPageState extends ConsumerState<ByHourReportPage> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
+              icon: const Icon(CupertinoIcons.doc_text),
               onPressed: () => runReportExport(
                 context,
                 ref,

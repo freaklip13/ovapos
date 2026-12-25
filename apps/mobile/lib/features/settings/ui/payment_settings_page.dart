@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -105,12 +106,12 @@ class _PaymentSettingsPageState extends ConsumerState<PaymentSettingsPage> {
                       height: 100,
                       decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
                       child: _qrisPath == null
-                          ? const Icon(Icons.qr_code)
+                          ? const Icon(CupertinoIcons.qrcode)
                           : FutureBuilder<File?>(
                               future: ref.read(imageServiceProvider).resolveImage(_qrisPath),
                               builder: (context, snapshot) {
                                 final file = snapshot.data;
-                                if (file == null) return const Icon(Icons.qr_code);
+                                if (file == null) return const Icon(CupertinoIcons.qrcode);
                                 return Image.file(file, fit: BoxFit.contain);
                               },
                             ),
@@ -119,7 +120,7 @@ class _PaymentSettingsPageState extends ConsumerState<PaymentSettingsPage> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _pickQris,
-                        icon: const Icon(Icons.upload_file),
+                        icon: const Icon(CupertinoIcons.arrow_up_doc),
                         label: const Text('Upload QRIS'),
                       ),
                     ),

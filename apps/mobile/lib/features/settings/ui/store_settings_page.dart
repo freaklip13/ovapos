@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -94,7 +95,7 @@ class _StoreSettingsPageState extends ConsumerState<StoreSettingsPage> {
             onPressed: _saving ? null : _save,
             icon: _saving
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.save),
+                : const Icon(CupertinoIcons.check_mark),
           ),
         ],
       ),
@@ -117,12 +118,13 @@ class _StoreSettingsPageState extends ConsumerState<StoreSettingsPage> {
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: _logoPath == null
-                            ? const Icon(Icons.storefront, size: 48)
+                            // Tidak ada ikon storefront di Cupertino; house terdekat.
+                            ? const Icon(CupertinoIcons.house, size: 48)
                             : FutureBuilder<File?>(
                                 future: ref.read(imageServiceProvider).resolveImage(_logoPath),
                                 builder: (context, snapshot) {
                                   final file = snapshot.data;
-                                  if (file == null) return const Icon(Icons.storefront, size: 48);
+                                  if (file == null) return const Icon(CupertinoIcons.house, size: 48);
                                   return Image.file(file, fit: BoxFit.cover);
                                 },
                               ),

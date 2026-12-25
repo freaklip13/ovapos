@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
@@ -65,7 +66,7 @@ class _TaxReportPageState extends ConsumerState<TaxReportPage> {
           if (canExport) ...[
             IconButton(
               tooltip: 'Export XLSX',
-              icon: const Icon(Icons.table_view),
+              icon: const Icon(CupertinoIcons.table),
               onPressed: report == null
                   ? null
                   : () => runReportExport(
@@ -78,7 +79,7 @@ class _TaxReportPageState extends ConsumerState<TaxReportPage> {
             ),
             IconButton(
               tooltip: 'Export PDF',
-              icon: const Icon(Icons.picture_as_pdf),
+              icon: const Icon(CupertinoIcons.doc_text),
               onPressed: report == null
                   ? null
                   : () => runReportExport(
@@ -140,7 +141,7 @@ class _TaxReportPageState extends ConsumerState<TaxReportPage> {
               child: const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 18),
+                  Icon(CupertinoIcons.info_circle, size: 18),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(

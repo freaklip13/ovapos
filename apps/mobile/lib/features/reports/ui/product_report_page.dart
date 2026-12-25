@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
@@ -105,7 +106,7 @@ class _ProductReportPageState extends ConsumerState<ProductReportPage>
           if (canExport) ...[
             IconButton(
               tooltip: 'Export XLSX',
-              icon: const Icon(Icons.table_view),
+              icon: const Icon(CupertinoIcons.table),
               onPressed: report == null
                   ? null
                   : () => runReportExport(
@@ -118,7 +119,7 @@ class _ProductReportPageState extends ConsumerState<ProductReportPage>
             ),
             IconButton(
               tooltip: 'Export PDF',
-              icon: const Icon(Icons.picture_as_pdf),
+              icon: const Icon(CupertinoIcons.doc_text),
               onPressed: report == null
                   ? null
                   : () => runReportExport(

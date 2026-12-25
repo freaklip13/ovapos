@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -249,7 +250,20 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     final change = remaining < 0 ? -remaining : 0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran')),
+      appBar: AppBar(
+        title: const Text('Pembayaran'),
+        leading: IconButton(
+          tooltip: 'Kembali ke keranjang',
+          icon: const Icon(CupertinoIcons.back),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/sales/cart');
+            }
+          },
+        ),
+      ),
       body: cart.isEmpty
           ? const Center(child: Text('Keranjang kosong.'))
           : ListView(
@@ -285,7 +299,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                 for (final payment in _payments)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.payments_outlined),
+                    leading: const Icon(CupertinoIcons.money_dollar),
                     title: Text(payment.method.label),
                     subtitle: payment.referensi == null ? null : Text(payment.referensi!),
                     trailing: Row(
@@ -293,7 +307,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                       children: [
                         Text(formatRupiah(payment.jumlah)),
                         IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(CupertinoIcons.xmark),
                           onPressed: () => setState(() => _payments.remove(payment)),
                         ),
                       ],
@@ -303,7 +317,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                   onPressed: _payments.length >= 3 || remaining <= 0
                       ? null
                       : () => _addPayment(remaining, settings),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(CupertinoIcons.add),
                   label: const Text('Tambah Pembayaran'),
                 ),
                 const SizedBox(height: 16),

@@ -1,5 +1,6 @@
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -264,14 +265,15 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: () => _reprint(),
-            icon: const Icon(Icons.print),
+            icon: const Icon(CupertinoIcons.printer),
             label: const Text('Cetak Ulang Struk'),
           ),
           if (tx.tipeOrder != 'retail') ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => _reprint(kitchen: true),
-              icon: const Icon(Icons.restaurant),
+              // Tidak ada ikon restaurant di Cupertino; table terdekat.
+              icon: const Icon(CupertinoIcons.table),
               label: const Text('Cetak Ulang Kitchen'),
             ),
           ],
@@ -279,7 +281,7 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _void,
-              icon: const Icon(Icons.cancel_outlined),
+              icon: const Icon(CupertinoIcons.xmark_circle),
               label: const Text('Void Transaksi'),
             ),
           ],
@@ -288,7 +290,7 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _openRefund,
-              icon: const Icon(Icons.assignment_return_outlined),
+              icon: const Icon(CupertinoIcons.arrow_uturn_left_circle),
               label: const Text('Refund'),
             ),
           ],

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -95,7 +96,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.refresh)),
         ],
       ),
       body: _loading
@@ -172,7 +173,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           ListTile(
                             dense: true,
                             leading: Icon(
-                              Icons.inventory_2_outlined,
+                              CupertinoIcons.cube_box,
                               color: product.stok <= 0 ? Colors.red : Colors.orange,
                             ),
                             title: Text(product.nama),
@@ -187,7 +188,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         children: [
                           if (!_hasShift)
                             ActionChip(
-                              avatar: const Icon(Icons.play_arrow),
+                              avatar: const Icon(CupertinoIcons.play_arrow),
                               label: const Text('Buka Shift'),
                               onPressed: () async {
                                 await context.push('/shift/open');
@@ -195,12 +196,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                               },
                             ),
                           ActionChip(
-                            avatar: const Icon(Icons.today),
+                            avatar: const Icon(CupertinoIcons.calendar_today),
                             label: const Text('Laporan Hari Ini'),
                             onPressed: () => context.push('/reports/sales?from=today&to=today'),
                           ),
                           ActionChip(
-                            avatar: const Icon(Icons.date_range),
+                            avatar: const Icon(CupertinoIcons.calendar),
                             label: const Text('Laporan 7 Hari'),
                             onPressed: () => context.push('/reports/sales?from=7days&to=today'),
                           ),

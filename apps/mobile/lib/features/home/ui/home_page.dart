@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -60,21 +61,21 @@ class HomePage extends ConsumerWidget {
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Chip(
-                      avatar: Icon(Icons.check_circle, color: Colors.green, size: 18),
+                      avatar: Icon(CupertinoIcons.checkmark_circle_fill, color: Colors.green, size: 18),
                       label: Text('Shift aktif'),
                     ),
                   ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: () => context.push('/sales'),
-                  icon: const Icon(Icons.point_of_sale),
+                  icon: const Icon(CupertinoIcons.bag),
                   label: const Text('Penjualan'),
                 ),
                 if (canTransactions) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/transactions'),
-                    icon: const Icon(Icons.receipt_long),
+                    icon: const Icon(CupertinoIcons.doc_text),
                     label: const Text('Transaksi'),
                   ),
                 ],
@@ -82,7 +83,8 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/shift'),
-                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    // Cupertino tidak punya ikon dompet; money_dollar_circle terdekat.
+                  icon: const Icon(CupertinoIcons.money_dollar_circle),
                     label: const Text('Shift & Kas'),
                   ),
                 ],
@@ -90,7 +92,7 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/reports'),
-                    icon: const Icon(Icons.bar_chart),
+                    icon: const Icon(CupertinoIcons.chart_bar),
                     label: const Text('Laporan'),
                   ),
                 ],
@@ -98,7 +100,7 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/products'),
-                    icon: const Icon(Icons.inventory_2_outlined),
+                    icon: const Icon(CupertinoIcons.cube_box),
                     label: const Text('Produk'),
                   ),
                 ],
@@ -106,7 +108,7 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/categories'),
-                    icon: const Icon(Icons.category_outlined),
+                    icon: const Icon(CupertinoIcons.square_grid_2x2),
                     label: const Text('Kategori'),
                   ),
                 ],
@@ -114,25 +116,25 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/settings'),
-                    icon: const Icon(Icons.settings_outlined),
+                    icon: const Icon(CupertinoIcons.settings),
                     label: const Text('Pengaturan'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/vouchers'),
-                    icon: const Icon(Icons.confirmation_number_outlined),
+                    icon: const Icon(CupertinoIcons.ticket),
                     label: const Text('Voucher'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/settings/payment'),
-                    icon: const Icon(Icons.payments_outlined),
+                    icon: const Icon(CupertinoIcons.money_dollar),
                     label: const Text('Pembayaran'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/settings/printer'),
-                    icon: const Icon(Icons.print_outlined),
+                    icon: const Icon(CupertinoIcons.printer),
                     label: const Text('Printer'),
                   ),
                 ],

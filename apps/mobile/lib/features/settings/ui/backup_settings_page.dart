@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -188,7 +189,7 @@ class _BackupSettingsPageState extends ConsumerState<BackupSettingsPage> {
                       onPressed: (_busy || !canCreate) ? null : _backupNow,
                       icon: _busy
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.backup),
+                          : const Icon(CupertinoIcons.arrow_up_doc),
                       label: const Text('Backup Sekarang'),
                     ),
                   ),
@@ -208,7 +209,7 @@ class _BackupSettingsPageState extends ConsumerState<BackupSettingsPage> {
                           '${backup.status} · v${backup.schemaVersion}',
                         ),
                         leading: Icon(
-                          backup.status == 'sukses' ? Icons.check_circle : Icons.error,
+                          backup.status == 'sukses' ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.exclamationmark_circle,
                           color: backup.status == 'sukses' ? Colors.green : Colors.red,
                         ),
                         trailing: Row(
@@ -217,17 +218,17 @@ class _BackupSettingsPageState extends ConsumerState<BackupSettingsPage> {
                             if (backup.status == 'sukses' && canRestore)
                               IconButton(
                                 tooltip: 'Restore',
-                                icon: const Icon(Icons.restore),
+                                icon: const Icon(CupertinoIcons.arrow_counterclockwise),
                                 onPressed: () => _restoreBackup(backup),
                               ),
                             IconButton(
                               tooltip: 'Share',
-                              icon: const Icon(Icons.share),
+                              icon: const Icon(CupertinoIcons.share),
                               onPressed: () => _share(backup),
                             ),
                             IconButton(
                               tooltip: 'Hapus',
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const Icon(CupertinoIcons.delete),
                               onPressed: () => _delete(backup),
                             ),
                           ],
@@ -239,7 +240,7 @@ class _BackupSettingsPageState extends ConsumerState<BackupSettingsPage> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: canRestore ? _restoreFromFile : null,
-                    icon: const Icon(Icons.folder_open),
+                    icon: const Icon(CupertinoIcons.folder_open),
                     label: const Text('Pilih File Backup (.db)'),
                   ),
                   const Divider(height: 24),
@@ -247,7 +248,7 @@ class _BackupSettingsPageState extends ConsumerState<BackupSettingsPage> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _exportData,
-                    icon: const Icon(Icons.download),
+                    icon: const Icon(CupertinoIcons.arrow_down_circle),
                     label: const Text('Export Semua Data (XLSX)'),
                   ),
                   const SizedBox(height: 8),

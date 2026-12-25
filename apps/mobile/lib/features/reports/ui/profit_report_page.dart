@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
@@ -97,7 +98,7 @@ class _ProfitReportPageState extends ConsumerState<ProfitReportPage> {
           if (canExport && data != null) ...[
             IconButton(
               tooltip: 'Export XLSX',
-              icon: const Icon(Icons.table_view),
+              icon: const Icon(CupertinoIcons.table),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -107,7 +108,7 @@ class _ProfitReportPageState extends ConsumerState<ProfitReportPage> {
             ),
             IconButton(
               tooltip: 'Export PDF',
-              icon: const Icon(Icons.picture_as_pdf),
+              icon: const Icon(CupertinoIcons.doc_text),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -171,10 +172,10 @@ class _ProfitReportPageState extends ConsumerState<ProfitReportPage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  SummaryCard(label: 'Omzet', value: formatRupiah(data.omzet), icon: Icons.payments),
-                  SummaryCard(label: 'HPP', value: formatRupiah(data.hpp), icon: Icons.inventory),
-                  SummaryCard(label: 'Laba Kotor', value: formatRupiah(data.labaKotor), icon: Icons.trending_up),
-                  SummaryCard(label: 'Margin', value: _percent(data.margin), icon: Icons.percent),
+                  SummaryCard(label: 'Omzet', value: formatRupiah(data.omzet), icon: CupertinoIcons.money_dollar),
+                  SummaryCard(label: 'HPP', value: formatRupiah(data.hpp), icon: CupertinoIcons.cube_box),
+                  SummaryCard(label: 'Laba Kotor', value: formatRupiah(data.labaKotor), icon: CupertinoIcons.graph_square),
+                  SummaryCard(label: 'Margin', value: _percent(data.margin), icon: CupertinoIcons.percent),
                 ],
               ),
               const SizedBox(height: 12),

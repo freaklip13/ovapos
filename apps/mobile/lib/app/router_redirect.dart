@@ -39,7 +39,10 @@ String? requiredPermission(String location) {
   if (location == '/products/new') return 'product.create';
   if (location.startsWith('/products/edit/')) return 'product.edit';
   if (location.startsWith('/products/detail/')) return 'product.view';
-  if (location == '/sales' || location == '/sales/payment' || location == '/sales/scan') {
+  if (location == '/sales' ||
+      location == '/sales/cart' ||
+      location == '/sales/payment' ||
+      location == '/sales/scan') {
     return 'transaction.create';
   }
   if (location.startsWith('/sales/receipt/') ||

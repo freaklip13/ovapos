@@ -67,4 +67,9 @@ void main() {
   test('belum ada owner → /setup', () {
     expect(resolve('/home', hasOwner: false), '/setup');
   });
+
+  test('/sales/cart butuh permission transaction.create', () {
+    expect(resolve('/sales/cart'), equals(null));
+    expect(resolve('/sales/cart', permissions: const {'product.view'}), '/home');
+  });
 }

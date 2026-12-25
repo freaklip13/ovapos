@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -158,7 +159,7 @@ class _CategoryFormPageState extends ConsumerState<CategoryFormPage> {
                           child: CircleAvatar(
                             radius: 18,
                             backgroundColor: entry.value,
-                            child: selected ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
+                            child: selected ? const Icon(CupertinoIcons.check_mark, color: Colors.white, size: 20) : null,
                           ),
                         );
                       }).toList(),

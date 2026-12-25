@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
@@ -57,7 +58,7 @@ class _CashReportPageState extends ConsumerState<CashReportPage> {
         actions: [
           if (canExport && data != null) ...[
             IconButton(
-              icon: const Icon(Icons.table_view),
+              icon: const Icon(CupertinoIcons.table),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -66,7 +67,7 @@ class _CashReportPageState extends ConsumerState<CashReportPage> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
+              icon: const Icon(CupertinoIcons.doc_text),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -110,11 +111,12 @@ class _CashReportPageState extends ConsumerState<CashReportPage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  SummaryCard(label: 'Total Shift', value: '${data.shifts.length}', icon: Icons.wallet),
+                  SummaryCard(label: 'Total Shift', value: '${data.shifts.length}', icon: CupertinoIcons.money_dollar),
                   SummaryCard(
                     label: 'Total Selisih',
                     value: formatRupiah(data.totalSelisih),
-                    icon: Icons.balance,
+                    // Cupertino tidak punya ikon balance; chart_bar terdekat.
+                    icon: CupertinoIcons.chart_bar,
                     valueColor: data.totalSelisih == 0 ? Colors.green : Colors.red,
                   ),
                 ],

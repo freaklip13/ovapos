@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -42,7 +43,7 @@ class _VoucherListPageState extends ConsumerState<VoucherListPage> {
           final changed = await context.push<bool>('/vouchers/new');
           if (changed == true) await _load();
         },
-        icon: const Icon(Icons.add),
+        icon: const Icon(CupertinoIcons.add),
         label: const Text('Voucher'),
       ),
       body: _loading
@@ -67,14 +68,14 @@ class _VoucherListPageState extends ConsumerState<VoucherListPage> {
                         ),
                         isThreeLine: true,
                         leading: Icon(
-                          Icons.confirmation_number_outlined,
+                          CupertinoIcons.ticket,
                           color: voucher.isActive ? Colors.green : Colors.grey,
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit),
+                              icon: const Icon(CupertinoIcons.pencil),
                               onPressed: () async {
                                 final changed =
                                     await context.push<bool>('/vouchers/edit/${voucher.id}');
@@ -82,7 +83,7 @@ class _VoucherListPageState extends ConsumerState<VoucherListPage> {
                               },
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const Icon(CupertinoIcons.delete),
                               onPressed: voucher.isActive
                                   ? () async {
                                       final ok = await showDialog<bool>(

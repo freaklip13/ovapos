@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
@@ -66,7 +67,7 @@ class _ByPaymentReportPageState extends ConsumerState<ByPaymentReportPage> {
         actions: [
           if (canExport) ...[
             IconButton(
-              icon: const Icon(Icons.table_view),
+              icon: const Icon(CupertinoIcons.table),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -75,7 +76,7 @@ class _ByPaymentReportPageState extends ConsumerState<ByPaymentReportPage> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
+              icon: const Icon(CupertinoIcons.doc_text),
               onPressed: () => runReportExport(
                 context,
                 ref,
@@ -113,7 +114,7 @@ class _ByPaymentReportPageState extends ConsumerState<ByPaymentReportPage> {
             if (_loading)
               const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
             else ...[
-              SummaryCard(label: 'Total Pembayaran', value: formatRupiah(_total), icon: Icons.payments),
+              SummaryCard(label: 'Total Pembayaran', value: formatRupiah(_total), icon: CupertinoIcons.money_dollar),
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

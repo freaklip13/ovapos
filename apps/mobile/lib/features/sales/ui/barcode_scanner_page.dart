@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,12 +106,12 @@ class _BarcodeScannerPageState extends ConsumerState<BarcodeScannerPage> {
           IconButton(
             tooltip: 'Torch',
             onPressed: () => _controller.toggleTorch(),
-            icon: const Icon(Icons.flash_on),
+            icon: const Icon(CupertinoIcons.bolt_fill),
           ),
           IconButton(
             tooltip: 'Tutup',
             onPressed: () => context.pop(),
-            icon: const Icon(Icons.close),
+            icon: const Icon(CupertinoIcons.xmark),
           ),
         ],
       ),
@@ -125,7 +126,8 @@ class _BarcodeScannerPageState extends ConsumerState<BarcodeScannerPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.no_photography_outlined, size: 48),
+                    // Tidak ada ikon no-photography di Cupertino; pakai camera terdekat.
+                    const Icon(CupertinoIcons.camera, size: 48),
                     const SizedBox(height: 8),
                     const Text('Kamera tidak tersedia atau izin kamera ditolak.'),
                     const SizedBox(height: 8),

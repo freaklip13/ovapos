@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -79,7 +80,7 @@ class _ShiftListPageState extends ConsumerState<ShiftListPage> {
                               onPressed: canOpen
                                   ? () => context.push('/shift/open').then((_) => _load())
                                   : null,
-                              icon: const Icon(Icons.play_arrow),
+                              icon: const Icon(CupertinoIcons.play_arrow),
                               label: const Text('Buka Shift'),
                             ),
                           ],
@@ -95,7 +96,7 @@ class _ShiftListPageState extends ConsumerState<ShiftListPage> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.check_circle, color: Colors.green),
+                                const Icon(CupertinoIcons.checkmark_circle_fill, color: Colors.green),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(

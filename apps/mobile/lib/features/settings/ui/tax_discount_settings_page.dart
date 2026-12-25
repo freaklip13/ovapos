@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -122,7 +123,7 @@ class _TaxDiscountSettingsPageState extends ConsumerState<TaxDiscountSettingsPag
             onPressed: _saving ? null : _save,
             icon: _saving
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.save),
+                : const Icon(CupertinoIcons.check_mark),
           ),
         ],
       ),
@@ -188,7 +189,7 @@ class _TaxDiscountSettingsPageState extends ConsumerState<TaxDiscountSettingsPag
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline, size: 20),
+                        Icon(CupertinoIcons.info_circle, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text('Pajak akan ditampilkan di struk jika aktif.'),
@@ -240,7 +241,7 @@ class _TaxDiscountSettingsPageState extends ConsumerState<TaxDiscountSettingsPag
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline, size: 20),
+                        Icon(CupertinoIcons.info_circle, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(

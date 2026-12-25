@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -136,7 +137,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
             const ListTile(title: Text('Pilih Printer')),
             for (final device in devices)
               ListTile(
-                leading: const Icon(Icons.print),
+                leading: const Icon(CupertinoIcons.printer),
                 title: Text(device.name),
                 subtitle: Text('${device.id} · RSSI ${device.rssi}'),
                 onTap: () => Navigator.pop(context, device),
@@ -196,7 +197,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
         actions: [
           IconButton(
             tooltip: 'Simpan teks struk',
-            icon: const Icon(Icons.save),
+            icon: const Icon(CupertinoIcons.check_mark),
             onPressed: () async {
               await _save(SettingsKeys.receiptHeaderText, _header.text.trim());
               await _save(SettingsKeys.receiptFooterText, _footer.text.trim());
@@ -347,13 +348,13 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
               children: [
                 OutlinedButton.icon(
                   onPressed: () => _scan(kitchen: kitchen),
-                  icon: const Icon(Icons.bluetooth_searching),
+                  icon: const Icon(CupertinoIcons.bluetooth),
                   label: Text(name.isEmpty ? 'Scan Printer' : 'Ganti'),
                 ),
                 if (!kitchen)
                   OutlinedButton.icon(
                     onPressed: _testPrint,
-                    icon: const Icon(Icons.print),
+                    icon: const Icon(CupertinoIcons.printer),
                     label: const Text('Test Print'),
                   ),
                 if (connected)

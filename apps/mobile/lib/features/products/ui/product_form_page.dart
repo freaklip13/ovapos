@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -152,7 +153,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera),
+              leading: const Icon(CupertinoIcons.photo_camera),
               title: const Text('Kamera'),
               onTap: () {
                 Navigator.pop(context);
@@ -160,7 +161,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
+              leading: const Icon(CupertinoIcons.photo_on_rectangle),
               title: const Text('Galeri'),
               onTap: () {
                 Navigator.pop(context);
@@ -169,7 +170,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
             ),
             if (_pickedImage != null || (_existingImagePath != null && !_removeImage))
               ListTile(
-                leading: const Icon(Icons.delete_outline),
+                leading: const Icon(CupertinoIcons.delete),
                 title: const Text('Hapus Gambar'),
                 onTap: () {
                   Navigator.pop(context);
@@ -397,7 +398,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                             ? Image.file(_pickedImage!, fit: BoxFit.cover)
                             : (!_removeImage && _existingImagePath != null)
                                 ? ProductImage(path: _existingImagePath, width: 120, height: 120)
-                                : const Icon(Icons.add_a_photo_outlined, size: 40),
+                                : const Icon(CupertinoIcons.camera, size: 40),
                       ),
                     ),
                   ),
@@ -425,7 +426,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                       suffixIcon: IconButton(
                         tooltip: 'Scan tersedia di Sesi 3',
                         onPressed: null,
-                        icon: Icon(Icons.qr_code_scanner),
+                        icon: Icon(CupertinoIcons.qrcode_viewfinder),
                       ),
                     ),
                   ),
@@ -474,7 +475,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                       child: const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline, size: 20),
+                          Icon(CupertinoIcons.info_circle, size: 20),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -631,7 +632,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 IconButton(
                   tooltip: 'Hapus bahan',
                   onPressed: () => _removeRecipe(i),
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(CupertinoIcons.delete),
                 ),
               ],
             ),
@@ -639,7 +640,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         ],
         OutlinedButton.icon(
           onPressed: _bahanList.isEmpty ? null : _addRecipe,
-          icon: const Icon(Icons.add),
+          icon: const Icon(CupertinoIcons.add),
           label: const Text('Tambah Bahan'),
         ),
         if (_recipes.isNotEmpty) ...[

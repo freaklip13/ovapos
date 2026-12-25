@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -283,7 +284,7 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> {
             onPressed: _printing ? null : _printReceipt,
             icon: _printing
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.print),
+                : const Icon(CupertinoIcons.printer),
             label: const Text('Cetak Struk'),
           ),
           const SizedBox(height: 8),

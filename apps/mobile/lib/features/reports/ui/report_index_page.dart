@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 
 class ReportIndexPage extends StatelessWidget {
@@ -14,22 +15,23 @@ class ReportIndexPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 16),
         children: [
           const _SectionHeader('Ringkasan'),
-          _item(context, Icons.dashboard_outlined, 'Dashboard', '/dashboard'),
+          _item(context, CupertinoIcons.square_grid_2x2, 'Dashboard', '/dashboard'),
           const _SectionHeader('Penjualan'),
-          _item(context, Icons.receipt_long_outlined, 'Laporan Penjualan', '/reports/sales'),
-          _item(context, Icons.trending_up, 'Laporan Laba', '/reports/profit'),
-          _item(context, Icons.inventory_2_outlined, 'Laporan Produk', '/reports/products'),
-          _item(context, Icons.receipt_outlined, 'Laporan Pajak', '/reports/tax'),
+          _item(context, CupertinoIcons.doc_text, 'Laporan Penjualan', '/reports/sales'),
+          _item(context, CupertinoIcons.graph_square, 'Laporan Laba', '/reports/profit'),
+          _item(context, CupertinoIcons.cube_box, 'Laporan Produk', '/reports/products'),
+          _item(context, CupertinoIcons.doc_text, 'Laporan Pajak', '/reports/tax'),
           const _SectionHeader('Operasional'),
-          _item(context, Icons.warehouse_outlined, 'Laporan Stok', '/reports/stock'),
-          _item(context, Icons.account_balance_wallet_outlined, 'Laporan Kas / Shift', '/reports/cash'),
+          _item(context, CupertinoIcons.cube_box, 'Laporan Stok', '/reports/stock'),
+          _item(context, CupertinoIcons.money_dollar_circle, 'Laporan Kas / Shift', '/reports/cash'),
           const _SectionHeader('Dimensi'),
-          _item(context, Icons.person_outline, 'Per Kasir', '/reports/by-cashier'),
-          _item(context, Icons.payments_outlined, 'Per Metode Bayar', '/reports/by-payment'),
-          _item(context, Icons.category_outlined, 'Per Kategori', '/reports/by-category'),
-          _item(context, Icons.schedule, 'Per Jam / Daypart', '/reports/by-hour'),
+          _item(context, CupertinoIcons.person, 'Per Kasir', '/reports/by-cashier'),
+          _item(context, CupertinoIcons.money_dollar, 'Per Metode Bayar', '/reports/by-payment'),
+          _item(context, CupertinoIcons.square_grid_2x2, 'Per Kategori', '/reports/by-category'),
+          _item(context, CupertinoIcons.clock, 'Per Jam / Daypart', '/reports/by-hour'),
           ListTile(
-            leading: Icon(Icons.handshake_outlined, color: pendingColor),
+            // Cupertino tidak punya ikon handshake; person_2 terdekat.
+            leading: Icon(CupertinoIcons.person_2, color: pendingColor),
             title: Text('Piutang Pelanggan', style: TextStyle(color: pendingColor)),
             subtitle: const Text('Segera (M3)'),
             trailing: const Chip(
@@ -49,7 +51,7 @@ class ReportIndexPage extends StatelessWidget {
     return ListTile(
       leading: Icon(icon),
       title: Text(label),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(CupertinoIcons.chevron_right),
       onTap: () => context.push(route),
     );
   }
